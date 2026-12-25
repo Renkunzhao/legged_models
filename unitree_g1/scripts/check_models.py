@@ -179,6 +179,7 @@ def check_xml(params, urdf: Path, xml: Path):
         check(f"XML 中 {site} 位姿正确", np.allclose(got.reshape(3, 3), want, atol=1e-4) and np.allclose(b.site(site).pos, s["xyz"], atol=1e-6))
 
     check_ankle(b, db, jb)
+    check_foot(params, b)
 
     mujoco.mj_resetData(b, db)
     mujoco.mj_forward(b, db)
@@ -200,6 +201,44 @@ def check_ankle(m, d, joints):
     ok = all(not violated(s, *q) for s in ("left", "right") for q in inside) and all(
         violated(s, *q) for s in ("left", "right") for q in outside)
     check("踝耦合限位生效", ok, f"{m.ntendon} 条")
+
+
+def check_foot(params, m):
+    """脚底碰撞体与官方脚部网格比较：底面齐平，宽度与 params.yaml 一致，轮廓最多超出 5 mm、重合度 0.9 以上。"""
+    ok, detail = True, ""
+    for side in ("left", "right"):
+        raw = (ROOT / f"meshes/{side}_ankle_roll_link.STL").read_bytes()
+        shoe = np.frombuffer(raw[84:], np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")]))["v"].reshape(-1, 3)
+        g = m.geom(f"{side}_foot1_collision")
+        k = g.dataid[0]
+        rot = np.zeros(9)
+        mujoco.mju_quat2Mat(rot, g.quat)
+        sole = m.mesh_vert[m.mesh_vertadr[k]:][:m.mesh_vertnum[k]] @ rot.reshape(3, 3).T + g.pos
+        # 只取鞋底附近的顶点比较水平轮廓。
+        shoe = shoe[shoe[:, 2] < shoe[:, 2].min() + 0.02]
+        xs = np.arange(shoe[:, 0].min(), shoe[:, 0].max(), 1e-3)
+        real, ours = half_width(shoe, xs), half_width(sole, xs)
+        outside = (ours - real).max()
+        iou = np.minimum(ours, real).sum() / np.maximum(ours, real).sum()
+        ok &= abs(sole[:, 2].min() - shoe[:, 2].min()) < 1e-3 and outside < 5e-3 and iou > 0.9
+        ok &= shoe[:, 0].min() <= sole[:, 0].min() and sole[:, 0].max() <= shoe[:, 0].max()
+        ok &= np.isclose(2 * ours.max(), params["foot"]["forefoot_width"], atol=1e-4)
+        ok &= np.isclose(2 * np.abs(sole[np.isclose(sole[:, 0], -0.036, atol=1e-4), 1]).max(), params["foot"]["heel_width"], atol=1e-4)
+        detail = f"重合度 {iou:.2f}，最多超出 {outside * 1e3:.1f} mm"
+    check("脚底与官方网格和 params.yaml 一致", ok, detail)
+
+
+def half_width(points, xs):
+    """俯视凸包在各 x 处的半宽（左右取大）。"""
+    top = {}
+    for x, y in np.round(np.abs(points[:, :2]) * [0, 1] + points[:, :2] * [1, 0], 5):
+        top[x] = max(y, top.get(x, 0))
+    hull = []
+    for p in sorted(top.items()):
+        while len(hull) > 1 and (hull[-1][0] - hull[-2][0]) * (p[1] - hull[-2][1]) >= (hull[-1][1] - hull[-2][1]) * (p[0] - hull[-2][0]):
+            hull.pop()
+        hull.append(p)
+    return np.interp(xs, *zip(*hull), left=0, right=0)
 
 
 def compare(ref: Path, paths):
