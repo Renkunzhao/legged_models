@@ -1,0 +1,55 @@
+# Unitree Go2 EDU
+# 结构固定：未知值为 null，补数据时只改值。字段含义与来源见 README.md。
+# 单位：m, kg, s, rad, N·m, A, V, Ah, Ω, W；noise 为标准差，bias 为最大绝对值。
+schema_version: 1
+
+robot:
+  name: go2
+  mass: 16.087               # 官方模型，不含扩展坞等加装件
+  mass_measured: 16.156      # 实机：电池、扩展坞、5 个动捕球及胶带、USB 无线网卡；无相机、无动捕支架
+  com_measured: [-0.002, 0.0, -0.013]   # 整机质心，机身坐标系，名义站姿（髋 0、大腿 0.9、小腿 -1.8）
+  idle_power: 45.0           # 含扩展坞
+
+# 关节输出端参数，对应供电 voltage。|速度| <= speed_full_torque 时可达峰值力矩，到 speed_no_load 线性降为 0。
+# 换算到其他电压的方法见 README.md。
+motors:
+  GO-6.33:
+    {torque_drive: 23.7, torque_brake: 23.7, speed_full_torque: 22.26, speed_no_load: 34.64, voltage: 28.8,
+     armature: 0.004481, friction_static: 0.25, friction_viscous: 0.015, torque_constant: 0.63895, resistance: 0.229}
+  GO-12.13:
+    {torque_drive: 45.43, torque_brake: 45.43, speed_full_torque: 11.61, speed_no_load: 18.07, voltage: 28.8,
+     armature: 0.01652, friction_static: 0.6, friction_viscous: 0.055, torque_constant: 1.2248, resistance: 0.229}
+
+# 做正功时，关节实际得到的力矩占电机力矩的比例
+drive_efficiency: 0.77
+
+# 键名为关节名去掉 FL_/FR_/RL_/RR_ 前缀和 _joint 后缀，四条腿相同。position_limit 为 null 时用官方 URDF 的范围。
+joints:
+  hip:   {motor: GO-6.33,  effort: 23.7,  velocity: 30.1, position_limit: [-0.83776, 0.83776]}
+  thigh: {motor: GO-6.33,  effort: 23.7,  velocity: 30.1, position_limit: null}
+  calf:  {motor: GO-12.13, effort: 45.43, velocity: 15.7, position_limit: null}
+
+# *_duration 为触发保护前允许的持续时间
+battery:
+  capacity: 8.0
+  voltage_nominal: 28.8
+  voltage_full: 32.25
+  resistance: 0.036
+  discharge_current_limit: 85.0
+  discharge_duration: 0.1
+  regen_current_limit: 10.0
+  regen_duration: 0.1
+  overvoltage_limit: 33.8
+
+# xyz、rpy 为相对 parent 连杆的安装位姿；*_range 为量程，超出后削顶
+sensors:
+  imu:
+    {parent: base, xyz: [-0.02557, 0.0, 0.04232], rpy: [0.0, 0.0, 0.0], gyro_range: 34.906585, accel_range: 39.2,
+     gyro_noise: null, gyro_bias: null, accel_noise: null, accel_bias: null}
+  lidar:
+    {parent: base, xyz: [0.28945, 0.0, -0.046825], rpy: [0.0, 2.8782, 0.0], range_noise: null}
+  front_camera:
+    {parent: base, xyz: [0.32715, -0.00003, 0.04297], rpy: [0.0, 0.0, 0.0]}
+  joint_encoder: {position_noise: null, position_bias: null, velocity_noise: null}
+
+latency: {command: 0.004, joint_state: null}

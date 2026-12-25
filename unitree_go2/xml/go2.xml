@@ -1,0 +1,186 @@
+<!-- 由 scripts/build_models.py 生成，不要手改。 -->
+<mujoco model="go2">
+  <compiler angle="radian" meshdir="../meshes/"/>
+
+  <option impratio="100" cone="elliptic"/>
+
+  <default>
+    <default class="go2">
+      <geom condim="1" friction="0.4" margin="0.001"/>
+      <general ctrlrange="-23.7 23.7"/>
+      <default class="abduction">
+        <joint range="-1.0472 1.0472"/>
+      </default>
+      <default class="hip">
+        <default class="front_hip">
+          <joint range="-1.5708 3.4907"/>
+        </default>
+        <default class="back_hip">
+          <joint range="-0.5236 4.5379"/>
+        </default>
+      </default>
+      <default class="knee">
+        <joint range="-2.7227 -0.83776"/>
+        <general ctrlrange="-45.43 45.43"/>
+      </default>
+      <default class="visual">
+        <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+      </default>
+      <default class="collision">
+        <geom group="3"/>
+        <default class="foot">
+          <geom size="0.022 0 0" condim="6" priority="1" friction="0.4 0.02 0.01"/>
+        </default>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="metal" rgba="0.9 0.95 0.95 1"/>
+    <material name="black" rgba="0 0 0 1"/>
+    <material name="white"/>
+    <material name="gray" rgba="0.671705 0.692426 0.77427 1"/>
+    <mesh name="base_0" file="base_0.obj"/>
+    <mesh name="base_1" file="base_1.obj"/>
+    <mesh name="base_2" file="base_2.obj"/>
+    <mesh name="base_3" file="base_3.obj"/>
+    <mesh name="base_4" file="base_4.obj"/>
+    <mesh name="hip_0" file="hip_0.obj"/>
+    <mesh name="hip_1" file="hip_1.obj"/>
+    <mesh name="thigh_0" file="thigh_0.obj"/>
+    <mesh name="thigh_1" file="thigh_1.obj"/>
+    <mesh name="thigh_mirror_0" file="thigh_mirror_0.obj"/>
+    <mesh name="thigh_mirror_1" file="thigh_mirror_1.obj"/>
+    <mesh name="calf_0" file="calf_0.obj"/>
+    <mesh name="calf_1" file="calf_1.obj"/>
+    <mesh name="calf_mirror_0" file="calf_mirror_0.obj"/>
+    <mesh name="calf_mirror_1" file="calf_mirror_1.obj"/>
+    <mesh name="foot" file="foot.obj"/>
+  </asset>
+
+  <worldbody>
+    <body name="base_link" childclass="go2" pos="0 0 0.445">
+      <inertial pos="0.0201531 0 -0.00510896" quat="0.713305 0.000484969 -0.700852 -0.0016197" mass="7.279" diaginertia="0.112836 0.103121 0.0257104"/>
+      <joint type="free"/>
+      <geom class="visual" material="black" mesh="base_0"/>
+      <geom class="visual" material="black" mesh="base_1"/>
+      <geom class="visual" material="black" mesh="base_2"/>
+      <geom class="visual" material="white" mesh="base_3"/>
+      <geom class="visual" material="gray" mesh="base_4"/>
+      <geom name="base1_collision" class="collision" size="0.1881 0.04675 0.057" type="box"/>
+      <geom name="base2_collision" class="collision" size="0.05 0.045" pos="0.285 0 0.01" type="cylinder"/>
+      <geom name="base3_collision" class="collision" size="0.047" pos="0.293 0 -0.06"/>
+      <site name="imu" pos="-0.02557 0 0.04232"/>
+      <site name="lidar" pos="0.28945 0 -0.046825" quat="0.131316 0 0.991341 0" size="0.01"/>
+      <site name="front_camera" pos="0.32715 -3e-05 0.04297" size="0.01"/>
+      <body name="FL_hip" pos="0.1934 0.0465 0">
+        <inertial pos="-0.0047734 0.00169748 -9.28162e-05" quat="0.500031 -0.497642 -0.497873 0.504424" mass="0.767" diaginertia="0.000998153 0.000658288 0.000539972"/>
+        <joint name="FL_hip_joint" class="abduction" pos="0 0 0" axis="1 0 0" range="-0.83776 0.83776" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+        <geom class="visual" material="metal" mesh="hip_0"/>
+        <geom class="visual" material="gray" mesh="hip_1"/>
+        <geom name="FL_hip_collision" class="collision" size="0.046 0.02" pos="0 0.08 0" quat="0.707107 0.707107 0 0" type="cylinder"/>
+        <body name="FL_thigh" pos="0 0.0955 0">
+          <inertial pos="-0.00347178 -0.0230207 -0.0303549" quat="0.59862 0.0248035 0.0840989 -0.79622" mass="1.241" diaginertia="0.00615153 0.00600351 0.00094178"/>
+          <joint name="FL_thigh_joint" class="front_hip" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+          <geom class="visual" material="metal" mesh="thigh_0"/>
+          <geom class="visual" material="gray" mesh="thigh_1"/>
+          <geom name="FL_thigh_collision" class="collision" size="0.1065 0.01225 0.017" pos="0 0 -0.1065" quat="0.707107 0 0.707107 0" type="box"/>
+          <body name="FL_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 -0.000975 -0.115" quat="0.698551 0.00858046 -0.00296111 -0.715503" mass="0.154" diaginertia="0.00110008 0.00108027 3.25534e-05"/>
+            <joint name="FL_calf_joint" class="knee" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-45.43 45.43" armature="0.01652"/>
+            <geom class="visual" material="gray" mesh="calf_0"/>
+            <geom class="visual" material="black" mesh="calf_1"/>
+            <geom name="FL_calf1_collision" class="collision" size="0.013 0.06" pos="0.01 0 -0.06" quat="0.995004 0 -0.0998334 0" type="cylinder"/>
+            <geom name="FL_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder"/>
+            <body name="FL_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="0.707107 0 -0.707107 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <geom class="visual" material="black" mesh="foot"/>
+              <geom name="FL_foot_collision" class="foot" pos="-0.002 0 0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="FR_hip" pos="0.1934 -0.0465 0">
+        <inertial pos="-0.0047734 -0.00169748 -9.28162e-05" quat="0.500031 0.497642 -0.497873 -0.504424" mass="0.767" diaginertia="0.000998153 0.000658288 0.000539972"/>
+        <joint name="FR_hip_joint" class="abduction" pos="0 0 0" axis="1 0 0" range="-0.83776 0.83776" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+        <geom class="visual" quat="4.63268e-05 1 0 0" material="metal" mesh="hip_0"/>
+        <geom class="visual" quat="4.63268e-05 1 0 0" material="gray" mesh="hip_1"/>
+        <geom name="FR_hip_collision" class="collision" size="0.046 0.02" pos="0 -0.08 0" quat="0.707107 0.707107 0 0" type="cylinder"/>
+        <body name="FR_thigh" pos="0 -0.0955 0">
+          <inertial pos="-0.00347178 0.0230207 -0.0303549" quat="0.79622 -0.0840989 -0.0248035 -0.59862" mass="1.241" diaginertia="0.00615153 0.00600351 0.00094178"/>
+          <joint name="FR_thigh_joint" class="front_hip" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+          <geom class="visual" material="metal" mesh="thigh_mirror_0"/>
+          <geom class="visual" material="gray" mesh="thigh_mirror_1"/>
+          <geom name="FR_thigh_collision" class="collision" size="0.1065 0.01225 0.017" pos="0 0 -0.1065" quat="0.707107 0 0.707107 0" type="box"/>
+          <body name="FR_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 0.000975 -0.115" quat="0.715503 0.00296111 -0.00858046 -0.698551" mass="0.154" diaginertia="0.00110008 0.00108027 3.25534e-05"/>
+            <joint name="FR_calf_joint" class="knee" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-45.43 45.43" armature="0.01652"/>
+            <geom class="visual" material="gray" mesh="calf_mirror_0"/>
+            <geom class="visual" material="black" mesh="calf_mirror_1"/>
+            <geom name="FR_calf1_collision" class="collision" size="0.013 0.06" pos="0.01 0 -0.06" quat="0.995004 0 -0.0998334 0" type="cylinder"/>
+            <geom name="FR_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder"/>
+            <body name="FR_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="0.707107 0 -0.707107 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <geom class="visual" material="black" mesh="foot"/>
+              <geom name="FR_foot_collision" class="foot" pos="-0.002 0 0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="RL_hip" pos="-0.1934 0.0465 0">
+        <inertial pos="0.0047734 0.00169748 -9.28162e-05" quat="-0.497873 0.504424 0.500031 -0.497642" mass="0.767" diaginertia="0.000998153 0.000658288 0.000539972"/>
+        <joint name="RL_hip_joint" class="abduction" pos="0 0 0" axis="1 0 0" range="-0.83776 0.83776" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+        <geom class="visual" quat="4.63268e-05 0 1 0" material="metal" mesh="hip_0"/>
+        <geom class="visual" quat="4.63268e-05 0 1 0" material="gray" mesh="hip_1"/>
+        <geom name="RL_hip_collision" class="collision" size="0.046 0.02" pos="0 0.08 0" quat="0.707107 0.707107 0 0" type="cylinder"/>
+        <body name="RL_thigh" pos="0 0.0955 0">
+          <inertial pos="-0.00347178 -0.0230207 -0.0303549" quat="0.59862 0.0248035 0.0840989 -0.79622" mass="1.241" diaginertia="0.00615153 0.00600351 0.00094178"/>
+          <joint name="RL_thigh_joint" class="back_hip" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+          <geom class="visual" material="metal" mesh="thigh_0"/>
+          <geom class="visual" material="gray" mesh="thigh_1"/>
+          <geom name="RL_thigh_collision" class="collision" size="0.1065 0.01225 0.017" pos="0 0 -0.1065" quat="0.707107 0 0.707107 0" type="box"/>
+          <body name="RL_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 -0.000975 -0.115" quat="0.698551 0.00858046 -0.00296111 -0.715503" mass="0.154" diaginertia="0.00110008 0.00108027 3.25534e-05"/>
+            <joint name="RL_calf_joint" class="knee" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-45.43 45.43" armature="0.01652"/>
+            <geom class="visual" material="gray" mesh="calf_0"/>
+            <geom class="visual" material="black" mesh="calf_1"/>
+            <geom name="RL_calf1_collision" class="collision" size="0.013 0.06" pos="0.01 0 -0.06" quat="0.995004 0 -0.0998334 0" type="cylinder"/>
+            <geom name="RL_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder"/>
+            <body name="RL_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="0.707107 0 -0.707107 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <geom class="visual" material="black" mesh="foot"/>
+              <geom name="RL_foot_collision" class="foot" pos="-0.002 0 0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="RR_hip" pos="-0.1934 -0.0465 0">
+        <inertial pos="0.0047734 -0.00169748 -9.28162e-05" quat="0.497873 0.504424 -0.500031 -0.497642" mass="0.767" diaginertia="0.000998153 0.000658288 0.000539972"/>
+        <joint name="RR_hip_joint" class="abduction" pos="0 0 0" axis="1 0 0" range="-0.83776 0.83776" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+        <geom class="visual" quat="2.14617e-09 4.63268e-05 4.63268e-05 -1" material="metal" mesh="hip_0"/>
+        <geom class="visual" quat="2.14617e-09 4.63268e-05 4.63268e-05 -1" material="gray" mesh="hip_1"/>
+        <geom name="RR_hip_collision" class="collision" size="0.046 0.02" pos="0 -0.08 0" quat="0.707107 0.707107 0 0" type="cylinder"/>
+        <body name="RR_thigh" pos="0 -0.0955 0">
+          <inertial pos="-0.00347178 0.0230207 -0.0303549" quat="0.79622 -0.0840989 -0.0248035 -0.59862" mass="1.241" diaginertia="0.00615153 0.00600351 0.00094178"/>
+          <joint name="RR_thigh_joint" class="back_hip" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-23.7 23.7" armature="0.004481"/>
+          <geom class="visual" material="metal" mesh="thigh_mirror_0"/>
+          <geom class="visual" material="gray" mesh="thigh_mirror_1"/>
+          <geom name="RR_thigh_collision" class="collision" size="0.1065 0.01225 0.017" pos="0 0 -0.1065" quat="0.707107 0 0.707107 0" type="box"/>
+          <body name="RR_calf" pos="0 0 -0.213">
+            <inertial pos="0.00548 0.000975 -0.115" quat="0.715503 0.00296111 -0.00858046 -0.698551" mass="0.154" diaginertia="0.00110008 0.00108027 3.25534e-05"/>
+            <joint name="RR_calf_joint" class="knee" pos="0 0 0" axis="0 1 0" actuatorfrclimited="true" actuatorfrcrange="-45.43 45.43" armature="0.01652"/>
+            <geom class="visual" material="gray" mesh="calf_mirror_0"/>
+            <geom class="visual" material="black" mesh="calf_mirror_1"/>
+            <geom name="RR_calf1_collision" class="collision" size="0.013 0.06" pos="0.01 0 -0.06" quat="0.995004 0 -0.0998334 0" type="cylinder"/>
+            <geom name="RR_calf2_collision" class="collision" size="0.011 0.0325" pos="0.02 0 -0.148" quat="0.999688 0 0.0249974 0" type="cylinder"/>
+            <body name="RR_foot" pos="0 0 -0.213">
+              <inertial pos="0 0 0" quat="0.707107 0 -0.707107 0" mass="0.04" diaginertia="9.6e-06 9.6e-06 9.6e-06"/>
+              <geom class="visual" material="black" mesh="foot"/>
+              <geom name="RR_foot_collision" class="foot" pos="-0.002 0 0"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

@@ -81,7 +81,7 @@
     <parent link="base" />
     <child link="FL_hip" />
     <axis xyz="1 0 0" />
-    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+    <limit lower="-0.83776" upper="0.83776" effort="23.7" velocity="30.1" />
   </joint>
   <link name="FL_hip_rotor">
     <inertial>
@@ -144,12 +144,11 @@
       <geometry>
         <mesh filename="../dae/calf.dae" />
       </geometry>
-      <!-- <material name="黑色足端_005-effect"><color rgba="0 0 0 1" /></material><material name="深色橡胶_005-effect"><color rgba="0.6717055 0.6924257 0.7742702 1" /></material></visual> -->
       <material name=""><color rgba="1 1 1 1" /></material></visual>
     <collision>
-      <origin rpy="0 -0.21 0" xyz="0.008 0 -0.06" />
+      <origin rpy="0 -0.2 0" xyz="0.01 0 -0.06" />
       <geometry>
-        <cylinder length="0.12" radius="0.012" />
+        <cylinder length="0.12" radius="0.013" />
       </geometry>
     </collision>
   </link>
@@ -161,6 +160,7 @@
     <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70" />
   </joint>
   <link name="FL_calflower">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
@@ -175,6 +175,7 @@
     <axis xyz="0 0 0" />
   </joint>
   <link name="FL_calflower1">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
@@ -249,7 +250,7 @@
     <parent link="base" />
     <child link="FR_hip" />
     <axis xyz="1 0 0" />
-    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+    <limit lower="-0.83776" upper="0.83776" effort="23.7" velocity="30.1" />
   </joint>
   <link name="FR_hip_rotor">
     <inertial>
@@ -312,7 +313,6 @@
       <geometry>
         <mesh filename="../dae/calf_mirror.dae" />
       </geometry>
-      <!-- <material name="黑色足端_006-effect"><color rgba="0 0 0 1" /></material><material name="深色橡胶_007-effect"><color rgba="0.6717055 0.6924257 0.7742702 1" /></material></visual> -->
       <material name=""><color rgba="1 1 1 1" /></material></visual>
     <collision>
       <origin rpy="0 -0.2 0" xyz="0.01 0 -0.06" />
@@ -329,6 +329,7 @@
     <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70" />
   </joint>
   <link name="FR_calflower">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
@@ -343,6 +344,7 @@
     <axis xyz="0 0 0" />
   </joint>
   <link name="FR_calflower1">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
@@ -417,7 +419,7 @@
     <parent link="base" />
     <child link="RL_hip" />
     <axis xyz="1 0 0" />
-    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+    <limit lower="-0.83776" upper="0.83776" effort="23.7" velocity="30.1" />
   </joint>
   <link name="RL_hip_rotor">
     <inertial>
@@ -480,7 +482,6 @@
       <geometry>
         <mesh filename="../dae/calf.dae" />
       </geometry>
-      <!-- <material name="黑色足端_005-effect"><color rgba="0 0 0 1" /></material><material name="深色橡胶_005-effect"><color rgba="0.6717055 0.6924257 0.7742702 1" /></material></visual> -->
       <material name=""><color rgba="1 1 1 1" /></material></visual>
     <collision>
       <origin rpy="0 -0.2 0" xyz="0.01 0 -0.06" />
@@ -497,6 +498,7 @@
     <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70" />
   </joint>
   <link name="RL_calflower">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
@@ -511,6 +513,7 @@
     <axis xyz="0 0 0" />
   </joint>
   <link name="RL_calflower1">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
@@ -585,7 +588,7 @@
     <parent link="base" />
     <child link="RR_hip" />
     <axis xyz="1 0 0" />
-    <limit lower="-1.0472" upper="1.0472" effort="23.7" velocity="30.1" />
+    <limit lower="-0.83776" upper="0.83776" effort="23.7" velocity="30.1" />
   </joint>
   <link name="RR_hip_rotor">
     <inertial>
@@ -648,7 +651,6 @@
       <geometry>
         <mesh filename="../dae/calf_mirror.dae" />
       </geometry>
-      <!-- <material name="黑色足端_006-effect"><color rgba="0 0 0 1" /></material><material name="深色橡胶_007-effect"><color rgba="0.6717055 0.6924257 0.7742702 1" /></material></visual> -->
       <material name=""><color rgba="1 1 1 1" /></material></visual>
     <collision>
       <origin rpy="0 -0.2 0" xyz="0.01 0 -0.06" />
@@ -665,6 +667,7 @@
     <limit lower="-2.7227" upper="-0.83776" effort="45.43" velocity="15.70" />
   </joint>
   <link name="RR_calflower">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
@@ -679,6 +682,7 @@
     <axis xyz="0 0 0" />
   </joint>
   <link name="RR_calflower1">
+    <inertial><mass value="0" /><inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" /></inertial>
     <collision>
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>

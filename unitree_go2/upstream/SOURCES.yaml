@@ -1,0 +1,18 @@
+# 当前采用的上游原件。收录规则见仓库根目录 AGENTS.md。
+sources:
+  unitree_ros:
+    url: https://github.com/unitreerobotics/unitree_ros
+    path: robots/go2_description/urdf
+    commit: a3b70cae6fd4a82c0e1ece633d5c6f97e88c9d76   # 2025-06-19
+    license: BSD-3-Clause
+    provides: 质量、惯量、连杆位姿、关节范围、力矩与速度上限、传感器位姿；网格在 dae/
+    files:
+      go2_description.urdf: 7d19fe48e2e689ee1a032ab99f2a4a8b671d87e73de48d3e65811682a5b48b9e
+  unitree_mujoco:
+    url: https://github.com/unitreerobotics/unitree_mujoco
+    path: unitree_robots/go2
+    commit: 4746f6bc3380889a292a459bdb9125e5248bb8c1   # 2024-04-29
+    license: BSD-3-Clause
+    provides: XML 结构、外观、碰撞体；网格在 meshes/。它的质量不采用，见 README.md
+    files:
+      go2.xml: 2014a3d76e30f17ab9447d8a67bd015291f74fa4d71ae30d005f1a32bd693d4b
