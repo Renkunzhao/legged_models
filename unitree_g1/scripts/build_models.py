@@ -2,7 +2,7 @@
 """由上游原件和 params.yaml 生成 urdf/ 与 xml/，不要手改生成结果。
 
 URDF：官方 mode_15，只改网格路径。
-XML ：以 SuperMimic 的 g1.xml 为模板（命名、碰撞体、脚底胶囊、踝耦合限位、传感器），
+XML ：以 SuperMimic 的 g1.xml 为模板（命名、脚以外的碰撞体、踝耦合限位、传感器），
       质量、惯量、连杆位姿、关节范围取自官方 mode_15 URDF，
       力矩上限和转子折算惯量取自 params.yaml。
 """
@@ -16,6 +16,11 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "g1_29dof_mode_15"
 SENSOR_SITES = {"depth_camera": "d435i", "lidar": "mid360"}
+# 脚底是一块平底凸棱柱：后跟到前掌为梯形，鞋头、鞋跟切角。轮廓为 (x, 半宽)，左右对称，取自官方脚部网格；
+# 后跟和前掌的宽度取自 params.yaml 的 foot。
+SOLE_Z = (-0.0354, -0.0154)
+SOLE_OUTLINE = ((-0.062, 0.016), (-0.050, 0.027), (-0.036, "heel_width"), (0.045, "forefoot_width"),
+                (0.090, "forefoot_width"), (0.118, 0.033), (0.135, 0.0235))
 MESHES = {  # 模板中的网格 -> mode_15 的网格
     "pelvis": "pelvis_ver0529.STL",
     **{f"{s}_wrist_{a}_link": f"{s}_wrist_{a}_link_5010.STL"
@@ -72,6 +77,16 @@ def build_xml(urdf: Path) -> Path:
         joint.actfrcrange = [-p["effort"], p["effort"]]
         joint.actfrclimited = mujoco.mjtLimited.mjLIMITED_TRUE
         joint.armature = p["motor_count"] * params["motors"][p["motor"]]["armature"]
+
+    for geom in list(spec.geoms):
+        if re.fullmatch(r"(left|right)_foot\d_collision", geom.name):
+            spec.delete(geom)
+    outline = [(x, params["foot"][y] / 2 if isinstance(y, str) else y) for x, y in SOLE_OUTLINE]
+    spec.add_mesh(name="sole", uservert=[v for x, y in outline for s in (1, -1) for z in SOLE_Z for v in (x, s * y, z)])
+    for side in ("left", "right"):
+        spec.body(f"{side}_ankle_roll_link").add_geom(
+            spec.find_default("collision"), name=f"{side}_foot1_collision",
+            type=mujoco.mjtGeom.mjGEOM_MESH, meshname="sole")
 
     for key, site in SENSOR_SITES.items():
         s = params["sensors"][key]

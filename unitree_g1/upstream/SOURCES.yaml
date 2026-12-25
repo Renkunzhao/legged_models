@@ -13,6 +13,6 @@ sources:
     path: src/mjlab/asset_zoo/robots/unitree_g1/xmls
     commit: 5e3b2e6cf1f00b37515a6658d1972e47e6059da0   # 2026-11-17
     license: Apache-2.0
-    provides: XML 结构与命名、碰撞体（脚底 7 根胶囊）、踝关节 roll/pitch 耦合限位
+    provides: XML 结构与命名、脚以外的碰撞体、踝关节 roll/pitch 耦合限位
     files:
       g1.xml: d6026290f4264198a0e8064f94bca7f20f7d3c72e9f6b48c019531360a9a8395

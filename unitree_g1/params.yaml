@@ -44,7 +44,7 @@ joints:
   wrist_yaw:      {motor: N5010-16,   motor_count: 1, effort: 13.4,  velocity: 27.0}
 
 # 鞋底实际接触宽度
-foot: {forefoot_width: null, arch_width: null, heel_width: null}
+foot: {forefoot_width: 0.075, arch_width: 0.0585, heel_width: 0.06}
 
 # *_duration 为触发保护前允许的持续时间
 battery:
