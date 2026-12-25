@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""检查模型是否自洽；可附带其他 G1 模型路径，与本仓库的版本对比。
+
+  python scripts/check_models.py
+  python scripts/check_models.py ~/code/xxx/g1.xml ~/code/yyy/g1_29dof.urdf
+"""
+import hashlib
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+NAME = "g1_29dof_mode_15"
+failed = False
+
+# params.yaml 的固定结构：NUM 为数值，OPT 为数值或 null。改动结构必须递增 schema_version。
+NUM, OPT, STR, VEC = "num", "opt", "str", "vec3"
+POSE = {"parent": STR, "xyz": VEC, "rpy": VEC}
+IMU = {**POSE, **dict.fromkeys(("gyro_noise", "gyro_bias", "accel_noise", "accel_bias"), OPT)}
+MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "speed_no_load", "armature"), NUM),
+         **dict.fromkeys(("friction_static", "friction_viscous", "torque_constant", "current_limit"), OPT)}
+JOINTS = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll", "waist_yaw", "waist_roll",
+          "waist_pitch", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch",
+          "wrist_yaw")
+SCHEMA_VERSION = 1
+SCHEMA = {
+    "schema_version": NUM,
+    "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM},
+    "motors": dict.fromkeys(("N7520-22.5", "N7520-14.3", "N5020-16", "N5010-16"), MOTOR),
+    "joints": dict.fromkeys(JOINTS, {"motor": STR, "motor_count": NUM, "effort": NUM, "velocity": NUM}),
+    "foot": dict.fromkeys(("forefoot_width", "arch_width", "heel_width"), OPT),
+    "battery": {**dict.fromkeys(("capacity", "voltage_nominal", "voltage_full", "discharge_current_limit",
+                                 "discharge_duration", "regen_current_limit", "regen_duration",
+                                 "overvoltage_limit"), NUM), "resistance": OPT},
+    "sensors": {
+        "depth_camera": {**POSE, "intrinsics": dict.fromkeys(("width", "height", "fx", "fy", "cx", "cy"), OPT),
+                         "depth_noise": OPT},
+        "lidar": {**POSE, "range_noise": OPT},
+        "imu_pelvis": IMU,
+        "imu_torso": IMU,
+        "joint_encoder": dict.fromkeys(("position_noise", "position_bias", "velocity_noise"), OPT),
+    },
+    "latency": dict.fromkeys(("command", "joint_state", "depth_camera"), OPT),
+}
+
+
+def schema_errors(value, schema, path=""):
+    if isinstance(schema, dict):
+        if not isinstance(value, dict):
+            return [f"{path} 应为映射"]
+        errors = [f"{path}.{k} {'缺失' if k in schema else '未定义'}" for k in value.keys() ^ schema.keys()]
+        return errors + [e for k in value.keys() & schema.keys() for e in schema_errors(value[k], schema[k], f"{path}.{k}")]
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    ok = {NUM: number(value), OPT: value is None or number(value), STR: isinstance(value, str),
+          VEC: isinstance(value, list) and len(value) == 3 and all(map(number, value))}[schema]
+    return [] if ok else [f"{path} 类型错误"]
+
+
+def check(name, ok, detail=""):
+    global failed
+    failed |= not ok
+    print(f"[{'通过' if ok else '失败'}] {name} {detail}")
+
+
+def key(joint):
+    return re.sub(r"^(left|right)_|_joint$", "", joint)
+
+
+def load(path: Path) -> mujoco.MjModel:
+    """加载 MJCF 或 URDF；URDF 只取动力学，去掉几何以免依赖网格路径。"""
+    if path.suffix != ".urdf":
+        return mujoco.MjModel.from_xml_path(str(path))
+    root = ET.parse(path).getroot()
+    for link in root.iter("link"):
+        for tag in ("visual", "collision"):
+            for node in link.findall(tag):
+                link.remove(node)
+    return mujoco.MjModel.from_xml_string(ET.tostring(root, encoding="unicode"))
+
+
+def hinges(m):
+    return {m.joint(j).name: j for j in range(m.njnt) if m.jnt_type[j] == mujoco.mjtJoint.mjJNT_HINGE}
+
+
+def total_mass(path: Path) -> float:
+    if path.suffix == ".urdf":
+        return sum(float(e.get("value")) for e in ET.parse(path).getroot().iter("mass"))
+    return float(load(path).body_mass.sum())
+
+
+def check_upstream():
+    src = yaml.safe_load((ROOT / "upstream/SOURCES.yaml").read_text())["sources"]
+    bad = [f"{d}/{f}" for d, s in src.items() for f, h in s["files"].items()
+           if hashlib.sha256((ROOT / "upstream" / d / f).read_bytes()).hexdigest() != h]
+    check("上游原件未被改动", not bad, str(bad or ""))
+
+    listed = {"SOURCES.yaml"} | {f"{d}/{f}" for d, s in src.items() for f in (*s["files"], "LICENSE")}
+    found = {str(f.relative_to(ROOT / "upstream")) for f in (ROOT / "upstream").rglob("*") if f.is_file()}
+    check("上游只含已登记的文件", listed == found, str(listed ^ found or ""))
+    models = "".join((ROOT / f).read_text() for f in (f"urdf/{NAME}.urdf", f"xml/{NAME}.xml"))
+    unused = [f.name for f in (ROOT / "meshes").iterdir() if f.name not in models]
+    check("没有未使用的网格", not unused, str(unused or ""))
+
+
+def check_params(params, urdf: Path):
+    errors = schema_errors(params, SCHEMA)
+    check("params.yaml 结构符合约定", not errors and params["schema_version"] == SCHEMA_VERSION, str(errors or ""))
+    if errors:
+        sys.exit(1)
+    check("params.yaml 的电机引用有效", all(j["motor"] in params["motors"] for j in params["joints"].values()))
+    check("params.yaml 的整机质量与 URDF 一致", abs(params["robot"]["mass"] - total_mass(urdf)) < 1e-3)
+    root = ET.parse(urdf).getroot()
+    bad = []
+    for j in root.iter("joint"):
+        if j.get("type") == "revolute":
+            p, lim = params["joints"][key(j.get("name"))], j.find("limit")
+            if (p["effort"], p["velocity"]) != (float(lim.get("effort")), float(lim.get("velocity"))):
+                bad.append(j.get("name"))
+    check("params.yaml 的力矩、速度上限与 URDF 一致", not bad, str(bad or ""))
+
+    origin = {j.get("name"): j.find("origin").attrib for j in root.iter("joint")}
+    bad = []
+    for sensor, joint in {"depth_camera": "d435_joint", "lidar": "mid360_joint",
+                          "imu_pelvis": "imu_in_pelvis_joint", "imu_torso": "imu_in_torso_joint"}.items():
+        for k in ("xyz", "rpy"):
+            if not np.allclose([float(v) for v in origin[joint][k].split()], params["sensors"][sensor][k]):
+                bad.append(f"{sensor}.{k}")
+    check("params.yaml 的传感器位姿与 URDF 一致", not bad, str(bad or ""))
+
+
+def check_xml(params, urdf: Path, xml: Path):
+    a, b = load(urdf), load(xml)
+    ja, jb = hinges(a), hinges(b)
+    check("XML 与 URDF 关节名一致", ja.keys() == jb.keys(), f"{len(jb)} 个")
+    check("XML 整机质量与 URDF 一致", abs(b.body_mass.sum() - total_mass(urdf)) < 2e-3, f"{b.body_mass.sum():.3f} kg")
+    names = list(ja)
+    check("XML 关节范围与 URDF 一致",
+          np.allclose([a.jnt_range[ja[n]] for n in names], [b.jnt_range[jb[n]] for n in names], atol=1e-4))
+    check("XML 力矩上限与 params.yaml 一致",
+          all(np.isclose(b.jnt_actfrcrange[jb[n]][1], params["joints"][key(n)]["effort"]) for n in names))
+
+    # 随机姿态下比较连杆位置和关节空间质量矩阵（去掉转子惯量），等价于同时检查位姿、质心和惯量。
+    da, db = mujoco.MjData(a), mujoco.MjData(b)
+    va, vb = [a.jnt_dofadr[ja[n]] for n in names], [b.jnt_dofadr[jb[n]] for n in names]
+    qa, qb = [a.jnt_qposadr[ja[n]] for n in names], [b.jnt_qposadr[jb[n]] for n in names]
+    bodies = [a.body(i).name for i in range(1, a.nbody)]
+    rng, lo, hi = np.random.default_rng(0), *np.array([a.jnt_range[ja[n]] for n in names]).T
+    e_pos = e_mass = 0.0
+    for _ in range(200):
+        q = rng.uniform(lo, hi)
+        da.qpos[qa], db.qpos[qb] = q, q
+        mujoco.mj_forward(a, da), mujoco.mj_forward(b, db)
+        base = db.body("pelvis").xpos
+        e_pos = max(e_pos, max(np.abs(da.body(n).xpos - (db.body(n).xpos - base)).max() for n in bodies))
+        ma, mb = np.zeros((a.nv, a.nv)), np.zeros((b.nv, b.nv))
+        mujoco.mj_fullM(a, da, ma), mujoco.mj_fullM(b, db, mb)
+        mb -= np.diag(b.dof_armature)
+        e_mass = max(e_mass, np.abs(ma[np.ix_(va, va)] - mb[np.ix_(vb, vb)]).max())
+    check("正运动学与 URDF 一致", e_pos < 1e-4, f"最大误差 {e_pos:.1e} m")
+    check("质量矩阵与 URDF 一致", e_mass < 1e-4, f"最大误差 {e_mass:.1e} kg·m²")
+
+    root = ET.parse(urdf).getroot()
+    pel = next(l for l in root.iter("link") if l.get("name") == "pelvis").find("inertial")
+    com = [float(v) for v in pel.find("origin").get("xyz").split()]
+    check("骨盆质量与质心一致", np.isclose(b.body("pelvis").mass[0], float(pel.find("mass").get("value")))
+          and np.allclose(b.body("pelvis").ipos, com))
+    for sensor, site in {"depth_camera": "d435i", "lidar": "mid360"}.items():
+        s = params["sensors"][sensor]
+        r, p, y = s["rpy"]
+        cr, sr, cp, sp, cy, sy = np.cos(r), np.sin(r), np.cos(p), np.sin(p), np.cos(y), np.sin(y)
+        want = np.array([[cy, -sy, 0], [sy, cy, 0], [0, 0, 1]]) @ [[cp, 0, sp], [0, 1, 0], [-sp, 0, cp]] @ np.array([[1, 0, 0], [0, cr, -sr], [0, sr, cr]])
+        got = np.zeros(9)
+        mujoco.mju_quat2Mat(got, b.site(site).quat)
+        check(f"XML 中 {site} 位姿正确", np.allclose(got.reshape(3, 3), want, atol=1e-4) and np.allclose(b.site(site).pos, s["xyz"], atol=1e-6))
+
+    check_ankle(b, db, jb)
+
+    mujoco.mj_resetData(b, db)
+    mujoco.mj_forward(b, db)
+    hits = {tuple(sorted((b.geom(c.geom1).name, b.geom(c.geom2).name))) for c in db.contact if c.dist < 0}
+    check("零位没有自碰撞", not hits, str(hits or ""))
+
+
+def check_ankle(m, d, joints):
+    """踝耦合限位：侧倾越大，可用俯仰范围越小。"""
+    def violated(side, pitch, roll):
+        mujoco.mj_resetData(m, d)
+        for axis, q in (("pitch", pitch), ("roll", roll)):
+            d.qpos[m.jnt_qposadr[joints[f"{side}_ankle_{axis}_joint"]]] = np.deg2rad(q)
+        mujoco.mj_forward(m, d)
+        return bool((d.efc_type == mujoco.mjtConstraint.mjCNSTR_LIMIT_TENDON).any())
+
+    inside = [(29.5, 0), (-49.5, 0), (14.5, 14.9), (14.5, -14.9), (-41, 14.9), (-41, -14.9)]
+    outside = [(16, 14.9), (16, -14.9), (-42, 14.9), (-42, -14.9)]
+    ok = all(not violated(s, *q) for s in ("left", "right") for q in inside) and all(
+        violated(s, *q) for s in ("left", "right") for q in outside)
+    check("踝耦合限位生效", ok, f"{m.ntendon} 条")
+
+
+def compare(ref: Path, paths):
+    a = load(ref)
+    ja = hinges(a)
+    print(f"\n对比基准 {NAME}：{total_mass(ref):.3f} kg")
+    for path in paths:
+        try:
+            m = load(path)
+        except ValueError as err:
+            print(f"- {path}: 无法加载（{str(err).splitlines()[0]}）")
+            continue
+        print(f"- {path}: {total_mass(path):.3f} kg")
+        for i in range(1, a.nbody):
+            n = a.body(i).name
+            j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, n)
+            if j >= 0 and abs(m.body_mass[j] - a.body_mass[i]) > 1e-2 and not n.startswith("right_"):
+                print(f"    {n}: 质量 {m.body_mass[j]:.3f}，基准 {a.body_mass[i]:.3f} kg")
+        for n, j in hinges(m).items():
+            if n in ja and not n.startswith("right_"):
+                r, l0, l1 = m.jnt_actfrcrange[j][1], m.jnt_range[j], a.jnt_range[ja[n]]
+                if r > 0 and abs(r - a.jnt_actfrcrange[ja[n]][1]) > 0.1:
+                    print(f"    {n}: 力矩上限 {r:g}，基准 {a.jnt_actfrcrange[ja[n]][1]:g} N·m")
+                if not np.allclose(l0, l1, atol=1e-2):
+                    print(f"    {n}: 范围 {l0}，基准 {l1}")
+
+
+if __name__ == "__main__":
+    params = yaml.safe_load((ROOT / "params.yaml").read_text())
+    urdf, xml = ROOT / f"urdf/{NAME}.urdf", ROOT / f"xml/{NAME}.xml"
+    check_upstream()
+    check_params(params, urdf)
+    mujoco.MjModel.from_xml_path(str(urdf))
+    check("URDF 连同网格可被 MuJoCo 加载", True)
+    check_xml(params, urdf, xml)
+    if sys.argv[1:]:
+        compare(xml, [Path(p).expanduser() for p in sys.argv[1:]])
+    sys.exit(failed)

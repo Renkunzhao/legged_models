@@ -1,0 +1,18 @@
+# 当前采用的上游原件。收录规则见仓库根目录 AGENTS.md。
+sources:
+  unitree_ros:
+    url: https://github.com/unitreerobotics/unitree_ros
+    path: robots/g1_description
+    commit: 725b59b6de39a26c425632120c89f23c49a36f1e   # 2026-11-09
+    license: BSD-3-Clause
+    provides: 质量、惯量、连杆位姿、关节范围、力矩与速度上限、传感器位姿、网格
+    files:
+      g1_29dof_mode_15.urdf: 3ffcc81f499a4600f2da99b83bbb58473feb7341e4b6ca2cb40eb1ba781faec3
+  supermimic:
+    url: https://github.com/HybridRobotics/mjlab_research   # SuperMimic 使用的 mjlab，此文件与 mujocolab/mjlab 相同
+    path: src/mjlab/asset_zoo/robots/unitree_g1/xmls
+    commit: 5e3b2e6cf1f00b37515a6658d1972e47e6059da0   # 2026-11-17
+    license: Apache-2.0
+    provides: XML 结构与命名、碰撞体（脚底 7 根胶囊）、踝关节 roll/pitch 耦合限位
+    files:
+      g1.xml: d6026290f4264198a0e8064f94bca7f20f7d3c72e9f6b48c019531360a9a8395
