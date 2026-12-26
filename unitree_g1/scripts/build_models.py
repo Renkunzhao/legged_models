@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """由上游原件和 params.yaml 生成 urdf/ 与 xml/，不要手改生成结果。
 
-URDF：官方 mode_15，只改网格路径。
+URDF：官方 mode_15，只改网格路径，以及头部相机和雷达的位姿（取自 params.yaml）。
 XML ：以 SuperMimic 的 g1.xml 为模板（命名、脚以外的碰撞体、踝耦合限位、传感器），
       质量、惯量、连杆位姿、关节范围取自官方 mode_15 URDF，
       力矩上限和转子折算惯量取自 params.yaml。
@@ -16,6 +16,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "g1_29dof_mode_15"
 SENSOR_SITES = {"depth_camera": "d435i", "lidar": "mid360"}
+SENSOR_JOINTS = {"depth_camera": "d435_joint", "lidar": "mid360_joint"}
 # 脚底是一块平底凸棱柱：后跟到前掌为梯形，鞋头、鞋跟切角。轮廓为 (x, 半宽)，左右对称，取自官方脚部网格；
 # 后跟和前掌的宽度取自 params.yaml 的 foot。
 SOLE_Z = (-0.0354, -0.0154)
@@ -34,6 +35,12 @@ def build_urdf() -> Path:
     text, n = re.subn(r'<compiler meshdir="meshes"',
                       '<compiler meshdir="../meshes" strippath="true"', text)
     assert n == 1
+    sensors = yaml.safe_load((ROOT / "params.yaml").read_text())["sensors"]
+    for key, joint in SENSOR_JOINTS.items():
+        xyz, rpy = (" ".join(f"{v:.10g}" for v in sensors[key][k]) for k in ("xyz", "rpy"))
+        text, n = re.subn(rf'(<joint name="{joint}" type="fixed">\s*)<origin [^>]*/>',
+                          rf'\g<1><origin xyz="{xyz}" rpy="{rpy}"/>', text)
+        assert n == 1
     out = ROOT / f"urdf/{NAME}.urdf"
     out.write_text(text)
     return out

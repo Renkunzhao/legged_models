@@ -1,7 +1,7 @@
 # Unitree G1 EDU，29 自由度，mode_machine 15
 # 结构固定：未知值为 null，补数据时只改值。字段含义与来源见 README.md。
 # 单位：m, kg, s, rad, N·m, A, V, Ah, 像素；noise 为标准差，bias 为最大绝对值。
-schema_version: 1
+schema_version: 2
 
 robot:
   name: g1_29dof_mode_15
@@ -13,35 +13,36 @@ robot:
 motors:
   N7520-22.5:
     {torque_drive: 111.0, torque_brake: 131.0, speed_full_torque: 14.5, speed_no_load: 22.7,
-     armature: 0.025101925, friction_static: 2.4, friction_viscous: 0.24, torque_constant: null, current_limit: null}
+     armature: 0.025101925, torque_constant: null, current_limit: null}
   N7520-14.3:
     {torque_drive: 71.0, torque_brake: 83.3, speed_full_torque: 22.63, speed_no_load: 35.52,
-     armature: 0.01017752, friction_static: 1.6, friction_viscous: 0.16, torque_constant: null, current_limit: null}
+     armature: 0.01017752, torque_constant: null, current_limit: null}
   N5020-16:
     {torque_drive: 24.8, torque_brake: 31.9, speed_full_torque: 30.86, speed_no_load: 40.13,
-     armature: 0.003609725, friction_static: 0.6, friction_viscous: 0.06, torque_constant: null, current_limit: null}
+     armature: 0.003609725, torque_constant: null, current_limit: null}
   N5010-16:
     {torque_drive: 9.5, torque_brake: 17.0, speed_full_torque: 27.0, speed_no_load: 41.5,
-     armature: 0.0021812, friction_static: null, friction_viscous: null, torque_constant: null, current_limit: null}
+     armature: 0.0021812, torque_constant: null, current_limit: null}
 
 # 键名为关节名去掉 left_/right_ 前缀和 _joint 后缀，左右相同。关节位置范围见 URDF。
+# friction 为库仑摩擦的训练随机范围，按真机实测放宽得到；左右应分别随机。
 joints:
-  hip_pitch:      {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0}
-  hip_roll:       {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0}
-  hip_yaw:        {motor: N7520-14.3, motor_count: 1, effort: 88.0,  velocity: 32.0}
-  knee:           {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0}
-  ankle_pitch:    {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0}
-  ankle_roll:     {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0}
-  waist_yaw:      {motor: N7520-14.3, motor_count: 1, effort: 88.0,  velocity: 32.0}
-  waist_roll:     {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0}
-  waist_pitch:    {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0}
-  shoulder_pitch: {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0}
-  shoulder_roll:  {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0}
-  shoulder_yaw:   {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0}
-  elbow:          {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0}
-  wrist_roll:     {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0}
-  wrist_pitch:    {motor: N5010-16,   motor_count: 1, effort: 13.4,  velocity: 27.0}
-  wrist_yaw:      {motor: N5010-16,   motor_count: 1, effort: 13.4,  velocity: 27.0}
+  hip_pitch:      {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0, friction: [0.6, 1.4]}
+  hip_roll:       {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0, friction: [0.4, 1.3]}
+  hip_yaw:        {motor: N7520-14.3, motor_count: 1, effort: 88.0,  velocity: 32.0, friction: [0.2, 0.7]}
+  knee:           {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0, friction: [0.5, 1.4]}
+  ankle_pitch:    {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [1.0, 1.8]}
+  ankle_roll:     {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [0.6, 1.1]}
+  waist_yaw:      {motor: N7520-14.3, motor_count: 1, effort: 88.0,  velocity: 32.0, friction: [0.4, 0.8]}
+  waist_roll:     {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [0.9, 1.5]}
+  waist_pitch:    {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [0.9, 1.5]}
+  shoulder_pitch: {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
+  shoulder_roll:  {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
+  shoulder_yaw:   {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
+  elbow:          {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
+  wrist_roll:     {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
+  wrist_pitch:    {motor: N5010-16,   motor_count: 1, effort: 13.4,  velocity: 27.0, friction: null}
+  wrist_yaw:      {motor: N5010-16,   motor_count: 1, effort: 13.4,  velocity: 27.0, friction: null}
 
 # 鞋底实际接触宽度
 foot: {forefoot_width: 0.075, arch_width: 0.0585, heel_width: 0.06}
@@ -58,25 +59,26 @@ battery:
   regen_duration: 0.1
   overvoltage_limit: 90.0
 
-# xyz、rpy 为相对 parent 连杆的安装位姿
+# xyz、rpy 为相对 parent 连杆的安装位姿。深度相机和雷达装在头部，数值对应头部压到最低位
 sensors:
   depth_camera:
     parent: torso_link
-    xyz: [0.0576235, 0.01753, 0.42987]
-    rpy: [0.0, 0.8307767239493009, 0.0]
-    intrinsics: {width: null, height: null, fx: null, fy: null, cx: null, cy: null}
-    depth_noise: null
+    xyz: [0.142, 0.0175, 0.374]
+    rpy: [0.0, 1.4381, 0.0]
+    intrinsics: {width: 640, height: 480, fx: 387.785, fy: 387.785, cx: 316.916, cy: 236.647}
+    depth_noise: 0.005
   lidar:
     parent: torso_link
-    xyz: [0.0002835, 0.00003, 0.428434]
-    rpy: [3.141592653589793, 0.05112069379091391, 0.0]
-    range_noise: null
+    xyz: [0.097, 0.0, 0.410]
+    rpy: [3.141592653589793, 0.6081, 0.0]
+    range_noise: 0.006
   imu_pelvis:
     {parent: pelvis, xyz: [0.04525, 0.0, -0.08339], rpy: [0.0, 0.0, 0.0],
-     gyro_noise: null, gyro_bias: null, accel_noise: null, accel_bias: null}
+     gyro_noise: 0.005, gyro_bias: 0.009, accel_noise: 0.035, accel_bias: null}
   imu_torso:
     {parent: torso_link, xyz: [-0.03959, -0.00224, 0.14792], rpy: [0.0, 0.0, 0.0],
-     gyro_noise: null, gyro_bias: null, accel_noise: null, accel_bias: null}
-  joint_encoder: {position_noise: null, position_bias: null, velocity_noise: null}
+     gyro_noise: 0.005, gyro_bias: 0.007, accel_noise: 0.1, accel_bias: null}
+  joint_encoder: {position_noise: 0.00001, position_bias: null, velocity_noise: 0.02}
 
-latency: {command: null, joint_state: null, depth_camera: null}
+# motor_round_trip 为发出指令到收到力矩变化的往返时间
+latency: {motor_round_trip: 0.0022, depth_camera: 0.016}

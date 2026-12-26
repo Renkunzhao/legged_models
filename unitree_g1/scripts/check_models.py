@@ -18,21 +18,21 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "g1_29dof_mode_15"
 failed = False
 
-# params.yaml 的固定结构：NUM 为数值，OPT 为数值或 null。改动结构必须递增 schema_version。
-NUM, OPT, STR, VEC = "num", "opt", "str", "vec3"
+# params.yaml 的固定结构：NUM 为数值，OPT 为数值或 null，RANGE 为 [下限, 上限] 或 null。改动结构必须递增 schema_version。
+NUM, OPT, STR, VEC, RANGE = "num", "opt", "str", "vec3", "range"
 POSE = {"parent": STR, "xyz": VEC, "rpy": VEC}
 IMU = {**POSE, **dict.fromkeys(("gyro_noise", "gyro_bias", "accel_noise", "accel_bias"), OPT)}
 MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "speed_no_load", "armature"), NUM),
-         **dict.fromkeys(("friction_static", "friction_viscous", "torque_constant", "current_limit"), OPT)}
+         **dict.fromkeys(("torque_constant", "current_limit"), OPT)}
 JOINTS = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll", "waist_yaw", "waist_roll",
           "waist_pitch", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch",
           "wrist_yaw")
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SCHEMA = {
     "schema_version": NUM,
     "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM},
     "motors": dict.fromkeys(("N7520-22.5", "N7520-14.3", "N5020-16", "N5010-16"), MOTOR),
-    "joints": dict.fromkeys(JOINTS, {"motor": STR, "motor_count": NUM, "effort": NUM, "velocity": NUM}),
+    "joints": dict.fromkeys(JOINTS, {"motor": STR, "motor_count": NUM, "effort": NUM, "velocity": NUM, "friction": RANGE}),
     "foot": dict.fromkeys(("forefoot_width", "arch_width", "heel_width"), OPT),
     "battery": {**dict.fromkeys(("capacity", "voltage_nominal", "voltage_full", "discharge_current_limit",
                                  "discharge_duration", "regen_current_limit", "regen_duration",
@@ -45,7 +45,7 @@ SCHEMA = {
         "imu_torso": IMU,
         "joint_encoder": dict.fromkeys(("position_noise", "position_bias", "velocity_noise"), OPT),
     },
-    "latency": dict.fromkeys(("command", "joint_state", "depth_camera"), OPT),
+    "latency": dict.fromkeys(("motor_round_trip", "depth_camera"), OPT),
 }
 
 
@@ -57,7 +57,9 @@ def schema_errors(value, schema, path=""):
         return errors + [e for k in value.keys() & schema.keys() for e in schema_errors(value[k], schema[k], f"{path}.{k}")]
     number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     ok = {NUM: number(value), OPT: value is None or number(value), STR: isinstance(value, str),
-          VEC: isinstance(value, list) and len(value) == 3 and all(map(number, value))}[schema]
+          VEC: isinstance(value, list) and len(value) == 3 and all(map(number, value)),
+          RANGE: value is None or (isinstance(value, list) and len(value) == 2 and all(map(number, value))
+                                   and 0 <= value[0] <= value[1])}[schema]
     return [] if ok else [f"{path} 类型错误"]
 
 
