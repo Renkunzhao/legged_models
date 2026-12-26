@@ -23,14 +23,15 @@ NUM, OPT, STR, VEC, RANGE, SPAN, POSITIVE = "num", "opt", "str", "vec3", "range"
 POSE = {"parent": STR, "xyz": VEC, "rpy": VEC}
 IMU = {**POSE, **dict.fromkeys(("gyro_noise", "gyro_bias", "accel_noise", "accel_bias"), OPT)}
 MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "speed_no_load", "armature"), NUM),
-         **dict.fromkeys(("torque_constant", "current_limit"), OPT)}
+         **dict.fromkeys(("loss_coefficient", "torque_constant", "current_limit"), OPT)}
 JOINTS = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll", "waist_yaw", "waist_roll",
           "waist_pitch", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch",
           "wrist_yaw")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 SCHEMA = {
     "schema_version": NUM,
-    "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM},
+    "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM,
+              "idle_power": OPT},
     "motors": dict.fromkeys(("N7520-22.5", "N7520-14.3", "N5020-16", "N5010-16"), MOTOR),
     "joints": dict.fromkeys(JOINTS, {"motor": STR, "motor_count": NUM, "effort": NUM, "velocity": NUM, "friction": RANGE}),
     "foot": dict.fromkeys(("forefoot_width", "arch_width", "heel_width"), OPT),

@@ -1,28 +1,30 @@
 # Unitree G1 EDU，29 自由度，mode_machine 15
 # 结构固定：未知值为 null，补数据时只改值。字段含义与来源见 README.md。
 # 单位：m, kg, s, rad, N·m, A, V, Ah, 像素；noise 为标准差，bias 为最大绝对值。
-schema_version: 2
+schema_version: 3
 
 robot:
   name: g1_29dof_mode_15
   mode_machine: 15           # 硬件机型
   mode_machine_lowstate: 5   # /lowstate 上报值，下发指令时使用
   mass: 36.73
+  idle_power: 96.0           # 电机使能但不出力，含机载电脑
 
 # 电机输出端参数。|速度| <= speed_full_torque 时可达峰值力矩，到 speed_no_load 线性降为 0。
+# loss_coefficient 为发热功率与力矩平方之比，W/(N·m)²，等于电阻 / 力矩常数²。
 motors:
   N7520-22.5:
     {torque_drive: 111.0, torque_brake: 131.0, speed_full_torque: 14.5, speed_no_load: 22.7,
-     armature: 0.025101925, torque_constant: null, current_limit: null}
+     armature: 0.025101925, loss_coefficient: 0.0305, torque_constant: null, current_limit: null}
   N7520-14.3:
     {torque_drive: 71.0, torque_brake: 83.3, speed_full_torque: 22.63, speed_no_load: 35.52,
-     armature: 0.01017752, torque_constant: null, current_limit: null}
+     armature: 0.01017752, loss_coefficient: 0.0755, torque_constant: null, current_limit: null}
   N5020-16:
     {torque_drive: 24.8, torque_brake: 31.9, speed_full_torque: 30.86, speed_no_load: 40.13,
-     armature: 0.003609725, torque_constant: null, current_limit: null}
+     armature: 0.003609725, loss_coefficient: 0.154, torque_constant: null, current_limit: null}
   N5010-16:
     {torque_drive: 9.5, torque_brake: 17.0, speed_full_torque: 27.0, speed_no_load: 41.5,
-     armature: 0.0021812, torque_constant: null, current_limit: null}
+     armature: 0.0021812, loss_coefficient: null, torque_constant: null, current_limit: null}
 
 # 键名为关节名去掉 left_/right_ 前缀和 _joint 后缀，左右相同。关节位置范围见 URDF。
 # friction 为库仑摩擦的训练随机范围，按真机实测放宽得到；左右应分别随机。
@@ -52,7 +54,7 @@ battery:
   capacity: 9.0
   voltage_nominal: 46.8
   voltage_full: 54.6
-  resistance: null
+  resistance: 0.096          # 短时大电流；持续数秒以上约 0.103
   discharge_current_limit: 85.0
   discharge_duration: 0.1
   regen_current_limit: 10.0
