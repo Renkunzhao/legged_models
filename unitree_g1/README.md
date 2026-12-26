@@ -9,6 +9,7 @@
 | `xml/g1_29dof_mode_15.xml` | MuJoCo / mjlab。不含执行器，由使用方按 `params.yaml` 添加 |
 | `urdf/g1_29dof_mode_15.urdf` | 官方最新 mode_15，只改了网格路径 |
 | `params.yaml` | 电机、电池、传感器参数，供脚本读取，结构固定 |
+| `randomization.yaml` | 训练时的随机范围，各训练仓库共用，结构固定 |
 | `upstream/` | 上游原件，只读，来源见 `upstream/SOURCES.yaml` |
 
 目前没有 USD：官方只提供 `rev_1_0`（mode 5）的 USD，和本机型不符。需要 Isaac Sim 时从上面的 URDF 转换。
@@ -60,6 +61,21 @@
 | `latency.motor_round_trip` | 真机吊起做阶跃，15 个腿部和腰部关节为 1.6–2.6 ms，取中位数；之后力矩另有约 1 ms 的一阶滞后。去程和回程无法分开 | 实测 |
 | `latency.depth_camera` | 曝光中点到程序收到图像，12–19 ms；不含等待下一帧的时间（30 Hz 时 0–33 ms） | 实测 |
 
+## 随机范围来源
+
+`randomization.yaml` 只含机器人本身的不确定性。某个任务需要不同范围时，在自己的配置里明确覆盖，不要改这里。
+
+| 字段 | 依据 | 可信度 |
+|---|---|---|
+| `stiffness_scale`、`damping_scale` | 电机实际出力与指令的偏差，没有测过 | 经验 |
+| `viscous_friction` | 腿和腰按上表的建议；手臂未测，按较小的电机缩小 | 腿部实测但不准，其余经验 |
+| `unmeasured_friction` | 手臂未测。手臂多为单个 N5020 电机，取双电机踝关节实测范围的一半 | 推断 |
+| `mass_scale`、`com_offset` | 线缆、外壳和加装设备，标称 7.8 kg 对应 6.3–9.8 kg | 经验 |
+| `joint_position_bias` | 关节零位未标定 | 经验 |
+| `imu_tilt` | IMU 安装和姿态解算的固定偏差，未标定；Go2 实测为 0.7–1.0° | 经验 |
+| `joint_position_noise`、`joint_velocity_noise`、`gyro_noise`、`gravity_noise` | 前三项比静止实测大 10 倍以上，为运动时的误差留余量；重力方向没有实测 | 经验 |
+| `latency.command` | 电机往返实测 2.2 ms，其余留给策略计算和通信抖动 | 部分实测 |
+
 ## 使用时注意
 
 - **力矩上限不等于电机能力**：URDF 的 139 / 88 N·m 高于外特性的正功峰值 111 / 71 N·m，且不含转速升高后的下降。贴近极限的动作应使用 `params.yaml` 中的外特性曲线。
@@ -69,7 +85,7 @@
 - **脚底碰撞体名**为 `left_foot1_collision` 和 `right_foot1_collision`，每只脚一个，mjlab 常用的 `foot[1-7]` 匹配式仍然有效。
 - **踝耦合限位**只在 XML 中，URDF 无法表达。侧倾 0° 时俯仰范围为 −50° 到 30°，侧倾 ±15° 时缩小为约 −41° 到 15°。数值由 mjlab 作者在真机上测得，没有在本机核对。
 - **头部俯仰没有电机，可以手动扳动**：使用前确认头部已压到最低位，否则相机和雷达位姿与本文件不符。
-- **关节摩擦**没有写进 XML，只记录在 `params.yaml`。写入 MuJoCo 时需要调硬 `solreffriction`，默认值下较轻的关节不会卡住，而是缓慢滑动，等于没有静摩擦。
+- **关节摩擦**没有写进 XML，只记录在 `params.yaml`。写入 MuJoCo 时需要调硬 `solreffriction`，默认值下较轻的关节不会卡住，而是缓慢滑动，等于没有静摩擦。步长 5 ms 时可用 `solreffriction="0.01 1"`、`solimpfriction="0.99 0.999"`：踝关节受 60% 摩擦力矩时，每秒滑动由 5.3° 降到 0.26°。
 
 ## 更新流程
 

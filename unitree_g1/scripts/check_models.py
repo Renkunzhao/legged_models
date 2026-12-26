@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "g1_29dof_mode_15"
 failed = False
 
-# params.yaml 的固定结构：NUM 为数值，OPT 为数值或 null，RANGE 为 [下限, 上限] 或 null。改动结构必须递增 schema_version。
-NUM, OPT, STR, VEC, RANGE = "num", "opt", "str", "vec3", "range"
+# params.yaml 的固定结构：NUM 为数值，OPT 为数值或 null，RANGE 为非负的 [下限, 上限] 或 null。改动结构必须递增 schema_version。
+NUM, OPT, STR, VEC, RANGE, SPAN, POSITIVE = "num", "opt", "str", "vec3", "range", "span", "positive"
 POSE = {"parent": STR, "xyz": VEC, "rpy": VEC}
 IMU = {**POSE, **dict.fromkeys(("gyro_noise", "gyro_bias", "accel_noise", "accel_bias"), OPT)}
 MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "speed_no_load", "armature"), NUM),
@@ -48,6 +48,18 @@ SCHEMA = {
     "latency": dict.fromkeys(("motor_round_trip", "depth_camera"), OPT),
 }
 
+# randomization.yaml 的固定结构：都是 [下限, 上限]，不能为 null；POSITIVE 不能为负，SPAN 可以为负。
+RANDOMIZATION_VERSION = 1
+RANDOMIZATION = {
+    "schema_version": NUM,
+    "joints": {**dict.fromkeys(("stiffness_scale", "damping_scale", "unmeasured_friction"), POSITIVE),
+               "viscous_friction": dict.fromkeys(("leg", "waist", "arm"), POSITIVE)},
+    "torso": {"mass_scale": POSITIVE, "com_offset": dict.fromkeys(("x", "y", "z"), SPAN)},
+    "sensors": dict.fromkeys(("joint_position_bias", "imu_tilt", "joint_position_noise", "joint_velocity_noise",
+                              "gyro_noise", "gravity_noise"), SPAN),
+    "latency": {"command": POSITIVE},
+}
+
 
 def schema_errors(value, schema, path=""):
     if isinstance(schema, dict):
@@ -56,10 +68,11 @@ def schema_errors(value, schema, path=""):
         errors = [f"{path}.{k} {'缺失' if k in schema else '未定义'}" for k in value.keys() ^ schema.keys()]
         return errors + [e for k in value.keys() & schema.keys() for e in schema_errors(value[k], schema[k], f"{path}.{k}")]
     number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    span = isinstance(value, list) and len(value) == 2 and all(map(number, value)) and value[0] <= value[1]
     ok = {NUM: number(value), OPT: value is None or number(value), STR: isinstance(value, str),
           VEC: isinstance(value, list) and len(value) == 3 and all(map(number, value)),
-          RANGE: value is None or (isinstance(value, list) and len(value) == 2 and all(map(number, value))
-                                   and 0 <= value[0] <= value[1])}[schema]
+          RANGE: value is None or (span and value[0] >= 0), SPAN: span,
+          POSITIVE: span and value[0] >= 0}[schema]
     return [] if ok else [f"{path} 类型错误"]
 
 
@@ -107,6 +120,12 @@ def check_upstream():
     models = "".join((ROOT / f).read_text() for f in (f"urdf/{NAME}.urdf", f"xml/{NAME}.xml"))
     unused = [f.name for f in (ROOT / "meshes").iterdir() if f.name not in models]
     check("没有未使用的网格", not unused, str(unused or ""))
+
+
+def check_randomization():
+    values = yaml.safe_load((ROOT / "randomization.yaml").read_text())
+    errors = schema_errors(values, RANDOMIZATION)
+    check("randomization.yaml 结构符合约定", not errors and values["schema_version"] == RANDOMIZATION_VERSION, str(errors or ""))
 
 
 def check_params(params, urdf: Path):
@@ -273,6 +292,7 @@ if __name__ == "__main__":
     urdf, xml = ROOT / f"urdf/{NAME}.urdf", ROOT / f"xml/{NAME}.xml"
     check_upstream()
     check_params(params, urdf)
+    check_randomization()
     mujoco.MjModel.from_xml_path(str(urdf))
     check("URDF 连同网格可被 MuJoCo 加载", True)
     check_xml(params, urdf, xml)

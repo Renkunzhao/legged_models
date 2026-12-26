@@ -1,0 +1,29 @@
+# 训练时的随机范围，各训练仓库共用。只含机器人本身的不确定性；
+# 地面摩擦、随机推、地形、初始状态与任务有关，由各训练仓库自行设置。
+# 均匀分布，写作 [下限, 上限]。*_scale 为标称值的倍数，其余为绝对值；单位同 params.yaml。
+# 各关节的库仑摩擦范围在 params.yaml 的 joints.*.friction，这里不重复。依据见 README.md。
+schema_version: 1
+
+# 每个机器人抽一次，每个关节分别抽取
+joints:
+  stiffness_scale: [0.9, 1.1]
+  damping_scale: [0.9, 1.1]
+  viscous_friction: {leg: [0.0, 0.6], waist: [0.0, 0.6], arm: [0.0, 0.2]}
+  unmeasured_friction: [0.3, 0.9]    # 用于 params.yaml 中 friction 为 null 的关节
+
+# 每个机器人抽一次
+torso:
+  mass_scale: [0.8, 1.25]
+  com_offset: {x: [-0.012, 0.012], y: [-0.024, 0.024], z: [-0.018, 0.018]}
+
+# bias、tilt 每个机器人抽一次；noise 每个控制步抽一次
+sensors:
+  joint_position_bias: [-0.02, 0.02]
+  imu_tilt: [-0.035, 0.035]          # 横滚和俯仰，约 ±2°
+  joint_position_noise: [-0.005, 0.005]
+  joint_velocity_noise: [-0.5, 0.5]
+  gyro_noise: [-0.1, 0.1]
+  gravity_noise: [-0.02, 0.02]       # 机身坐标系下重力方向的单位向量
+
+# 每局抽一次
+latency: {command: [0.0, 0.010]}
