@@ -27,7 +27,7 @@ MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "
 JOINTS = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll", "waist_yaw", "waist_roll",
           "waist_pitch", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch",
           "wrist_yaw")
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 SCHEMA = {
     "schema_version": NUM,
     "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM,
@@ -40,7 +40,7 @@ SCHEMA = {
                                  "overvoltage_limit"), NUM), "resistance": OPT},
     "sensors": {
         "depth_camera": {**POSE, "intrinsics": dict.fromkeys(("width", "height", "fx", "fy", "cx", "cy"), OPT),
-                         "depth_noise": OPT},
+                         "depth_noise": OPT, "chest_shell": {"xyz": VEC, "semi_axes": VEC}},
         "lidar": {**POSE, "range_noise": OPT},
         "imu_pelvis": IMU,
         "imu_torso": IMU,

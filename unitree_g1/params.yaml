@@ -1,7 +1,7 @@
 # Unitree G1 EDU，29 自由度，mode_machine 15
 # 结构固定：未知值为 null，补数据时只改值。字段含义与来源见 README.md。
 # 单位：m, kg, s, rad, N·m, A, V, Ah, 像素；noise 为标准差，bias 为最大绝对值。
-schema_version: 3
+schema_version: 4
 
 robot:
   name: g1_29dof_mode_15
@@ -66,9 +66,11 @@ sensors:
   depth_camera:
     parent: torso_link
     xyz: [0.142, 0.0175, 0.374]
-    rpy: [0.0, 1.4381, 0.0]
+    rpy: [0.0, 1.4731, 0.0]
     intrinsics: {width: 640, height: 480, fx: 387.785, fy: 387.785, cx: 316.916, cy: 236.647}
     depth_noise: 0.005
+    # 相机看到的胸壳，中心和半轴均相对 parent。仅用于相机遮挡，不是模型的外形、碰撞或质量
+    chest_shell: {xyz: [-0.100, 0.0, 0.178], semi_axes: [0.209, 0.220, 0.193]}
   lidar:
     parent: torso_link
     xyz: [0.097, 0.0, 0.410]
