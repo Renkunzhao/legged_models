@@ -33,11 +33,11 @@ joints:
   hip_roll:       {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0, friction: [0.4, 1.3]}
   hip_yaw:        {motor: N7520-14.3, motor_count: 1, effort: 88.0,  velocity: 32.0, friction: [0.2, 0.7]}
   knee:           {motor: N7520-22.5, motor_count: 1, effort: 139.0, velocity: 20.0, friction: [0.5, 1.4]}
-  ankle_pitch:    {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [1.0, 1.8]}
-  ankle_roll:     {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [0.6, 1.1]}
+  ankle_pitch:    {motor: N5020-16,   motor_count: 2, effort: 50.0,  velocity: 30.0, friction: [1.0, 1.8]}
+  ankle_roll:     {motor: N5020-16,   motor_count: 2, effort: 50.0,  velocity: 30.0, friction: [0.6, 1.1]}
   waist_yaw:      {motor: N7520-14.3, motor_count: 1, effort: 88.0,  velocity: 32.0, friction: [0.4, 0.8]}
-  waist_roll:     {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [0.9, 1.5]}
-  waist_pitch:    {motor: N5020-16,   motor_count: 2, effort: 35.0,  velocity: 30.0, friction: [0.9, 1.5]}
+  waist_roll:     {motor: N5020-16,   motor_count: 2, effort: 50.0,  velocity: 30.0, friction: [0.9, 1.5]}
+  waist_pitch:    {motor: N5020-16,   motor_count: 2, effort: 50.0,  velocity: 30.0, friction: [0.9, 1.5]}
   shoulder_pitch: {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
   shoulder_roll:  {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
   shoulder_yaw:   {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}

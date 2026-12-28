@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """由上游原件和 params.yaml 生成 urdf/ 与 xml/，不要手改生成结果。
 
-URDF：官方 mode_15，只改网格路径，以及头部相机和雷达的位姿（取自 params.yaml）。
+URDF：官方 mode_15，只改网格路径、头部相机和雷达的位姿，以及关节力矩上限（后两项取自 params.yaml）。
 XML ：以 SuperMimic 的 g1.xml 为模板（命名、脚以外的碰撞体、踝耦合限位、传感器），
       质量、惯量、连杆位姿、关节范围取自官方 mode_15 URDF，
       力矩上限和转子折算惯量取自 params.yaml。
@@ -35,7 +35,12 @@ def build_urdf() -> Path:
     text, n = re.subn(r'<compiler meshdir="meshes"',
                       '<compiler meshdir="../meshes" strippath="true"', text)
     assert n == 1
-    sensors = yaml.safe_load((ROOT / "params.yaml").read_text())["sensors"]
+    params = yaml.safe_load((ROOT / "params.yaml").read_text())
+    for name, joint in params["joints"].items():
+        text, n = re.subn(rf'(<joint name="(?:left_|right_)?{name}_joint" type="revolute">(?:(?!</joint>).)*?effort=")[^"]*',
+                          rf'\g<1>{joint["effort"]:g}', text, flags=re.S)
+        assert n == (1 if name.startswith("waist") else 2), name
+    sensors = params["sensors"]
     for key, joint in SENSOR_JOINTS.items():
         xyz, rpy = (" ".join(f"{v:.10g}" for v in sensors[key][k]) for k in ("xyz", "rpy"))
         text, n = re.subn(rf'(<joint name="{joint}" type="fixed">\s*)<origin [^>]*/>',
