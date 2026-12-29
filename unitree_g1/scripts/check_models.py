@@ -27,7 +27,7 @@ MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "
 JOINTS = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll", "waist_yaw", "waist_roll",
           "waist_pitch", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch",
           "wrist_yaw")
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 SCHEMA = {
     "schema_version": NUM,
     "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM,
@@ -40,7 +40,7 @@ SCHEMA = {
                                  "overvoltage_limit"), NUM), "resistance": OPT},
     "sensors": {
         "depth_camera": {**POSE, "intrinsics": dict.fromkeys(("width", "height", "fx", "fy", "cx", "cy"), OPT),
-                         "depth_noise": OPT, "chest_shell": {"xyz": VEC, "semi_axes": VEC}},
+                         "baseline": OPT, "min_range": OPT, "depth_noise": OPT, "chest_shell": {"xyz": VEC, "semi_axes": VEC}},
         "lidar": {**POSE, "range_noise": OPT},
         "imu_pelvis": IMU,
         "imu_torso": IMU,
@@ -49,8 +49,8 @@ SCHEMA = {
     "latency": dict.fromkeys(("motor_round_trip", "depth_camera"), OPT),
 }
 
-# randomization.yaml 的固定结构：都是 [下限, 上限]，不能为 null；POSITIVE 不能为负，SPAN 可以为负。
-RANDOMIZATION_VERSION = 1
+# randomization.yaml 的固定结构：[下限, 上限] 或单个数值，不能为 null；POSITIVE 不能为负，SPAN 可以为负。
+RANDOMIZATION_VERSION = 2
 RANDOMIZATION = {
     "schema_version": NUM,
     "joints": {**dict.fromkeys(("stiffness_scale", "damping_scale", "unmeasured_friction"), POSITIVE),
@@ -58,6 +58,9 @@ RANDOMIZATION = {
     "torso": {"mass_scale": POSITIVE, "com_offset": dict.fromkeys(("x", "y", "z"), SPAN)},
     "sensors": dict.fromkeys(("joint_position_bias", "imu_tilt", "joint_position_noise", "joint_velocity_noise",
                               "gyro_noise", "gravity_noise"), SPAN),
+    "depth_camera": {**dict.fromkeys(("scale", "min_range", "matching_window"), POSITIVE),
+                     **dict.fromkeys(("disparity_noise", "pixel_loss", "frame_loss"), NUM),
+                     "holes": dict.fromkeys(("cell", "threshold", "correlation"), NUM)},
     "latency": {"command": POSITIVE},
 }
 

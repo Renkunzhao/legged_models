@@ -61,6 +61,7 @@
 | `depth_camera.chest_shell` | 本机自带软件包标为 G1 Plus，胸壳比官方 mode_15 网格大，前表面约凸出 2–3 cm，占满相机画面底部。2026-12-27 由左右红外图拟合椭球，深度误差中位数 1 mm，轮廓误差约 2%。只有相机能看见的前表面可信，侧面和背面是外推，**不要用于碰撞或质量** | 前表面实测，其余外推 |
 | `imu_pelvis`、`imu_torso` 的 `xyz`、`rpy` | 官方 mode_15 URDF | 标称值，未标定 |
 | `intrinsics` | 从相机读取的出厂内参，640×480，无畸变 | 出厂值 |
+| `depth_camera` 的 `baseline`、`min_range` | D435i 规格 5 cm。最近距离是 640 像素宽时最大视差 126 像素对应的 0.154 m | 官方，最近距离为推算 |
 | `depth_noise` | 静止录制。随距离增大：1.3 m 处 3.6 mm，1.5 m 处 4.7 mm，2.05 m 处 6.0 mm，2.9 m 处 10.9 mm；表中取约 1.5 m 处的值 | 实测 |
 | `range_noise` | 雷达点到地面拟合平面的残差，5–6 mm | 实测 |
 | `imu_*`、`joint_encoder` | 电机关闭、机器人静止时录制，取各轴较大值；运动时会更大 | 实测 |
@@ -80,6 +81,10 @@
 | `joint_position_bias` | 关节零位未标定 | 经验 |
 | `imu_tilt` | IMU 安装和姿态解算的固定偏差，未标定；Go2 实测为 0.7–1.0° | 经验 |
 | `joint_position_noise`、`joint_velocity_noise`、`gyro_noise`、`gravity_noise` | 前三项比静止实测大 10 倍以上，为运动时的误差留余量；重力方向没有实测 | 经验 |
+| `depth_camera.scale` | 真机约偏长 3%，前后各留余量 | 部分实测 |
+| `depth_camera.min_range`、`matching_window` | 下限是 `params.yaml` 的 `min_range`，略远的胸壳也常测不到；2026-12-27 真机录包中，缺失处向外约 2–4 像素 | 部分实测 |
+| `depth_camera.disparity_noise` | 0.08 像素在 1.5 m 处约 9 mm，真机静止时约 5 mm，为运动留余量 | 部分实测 |
+| `depth_camera` 的 `pixel_loss`、`frame_loss`、`holes` | 沿用 Go2 过独木桥的训练 | 经验 |
 | `latency.command` | 电机往返实测 2.2 ms，其余留给策略计算和通信抖动 | 部分实测 |
 
 ## 使用时注意

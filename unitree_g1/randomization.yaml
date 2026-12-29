@@ -1,8 +1,8 @@
 # 训练时的随机范围，各训练仓库共用。只含机器人本身的不确定性；
 # 地面摩擦、随机推、地形、初始状态与任务有关，由各训练仓库自行设置。
-# 均匀分布，写作 [下限, 上限]。*_scale 为标称值的倍数，其余为绝对值；单位同 params.yaml。
+# 均匀分布，写作 [下限, 上限]；单个数值是固定值。*_scale 为标称值的倍数，其余为绝对值；单位同 params.yaml。
 # 各关节的库仑摩擦范围在 params.yaml 的 joints.*.friction，这里不重复。依据见 README.md。
-schema_version: 1
+schema_version: 2
 
 # 每个机器人抽一次，每个关节分别抽取
 joints:
@@ -24,6 +24,18 @@ sensors:
   joint_velocity_noise: [-0.5, 0.5]
   gyro_noise: [-0.1, 0.1]
   gravity_noise: [-0.02, 0.02]       # 机身坐标系下重力方向的单位向量
+
+# 深度图的误差。scale、min_range、matching_window 每局抽一次，其余每张图都有。
+# 像素数以 320 像素宽的图像计，disparity_noise 以 640 像素宽计。
+depth_camera:
+  scale: [0.98, 1.05]                # 读数与真实深度之比
+  min_range: [0.154, 0.25]           # 更近的点没有深度
+  matching_window: [0, 4]            # 双目匹配失败处向外扩大的像素数，整数
+  disparity_noise: 0.08              # 视差的标准差
+  pixel_loss: 0.002                  # 单个像素没有读数的概率
+  frame_loss: 0.05                   # 整张图丢失、沿用上一张的概率
+  # 随时间漂移的空洞：每 cell 个像素一个随机数，超过 threshold 倍标准差处没有读数，correlation 为相邻两张图的相关
+  holes: {cell: 8, threshold: 2.65, correlation: 0.95}
 
 # 每局抽一次
 latency: {command: [0.0, 0.010]}
