@@ -1,7 +1,7 @@
 # Unitree Go2 EDU
 # 结构固定：未知值为 null，补数据时只改值。字段含义与来源见 README.md。
 # 单位：m, kg, s, rad, N·m, A, V, Ah, Ω, W；noise 为标准差，bias 为最大绝对值。
-schema_version: 1
+schema_version: 2
 
 robot:
   name: go2
@@ -28,6 +28,16 @@ joints:
   hip:   {motor: GO-6.33,  effort: 23.7,  velocity: 30.1, position_limit: [-0.83776, 0.83776]}
   thigh: {motor: GO-6.33,  effort: 23.7,  velocity: 30.1, position_limit: null}
   calf:  {motor: GO-12.13, effort: 45.43, velocity: 15.7, position_limit: null}
+
+# 真机实测，和上面的估计值分开放，由使用方决定用不用
+measured:
+  # 关节损耗，四条腿相同，各项要一起用；用了就不要再乘上面的 drive_efficiency，也不要再加 friction_static。
+  # t 为指令力矩，先限幅到 ±peak；没到上限时，/lowstate 的 tau_est 是它的 1.035 倍。
+  # 关节得到的力矩 = gain × t × (1 − fade × (t/peak)²)，再乘 drive（电机推着关节走）或 1 + brake（关节压着电机走），最后减去固定摩擦 friction
+  joint_loss:
+    hip:   {peak: 24.3, gain: 0.95, fade: 0.13, drive: 0.96, brake: 0.04, friction: 0.09}
+    thigh: {peak: 24.3, gain: 1.00, fade: 0.20, drive: 0.96, brake: 0.04, friction: 0.16}
+    calf:  {peak: 47.2, gain: 1.04, fade: 0.20, drive: 0.85, brake: 0.15, friction: 0.85}
 
 # *_duration 为触发保护前允许的持续时间
 battery:

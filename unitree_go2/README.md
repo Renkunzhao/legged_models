@@ -48,7 +48,7 @@
 |---|---|---|---|
 | 关节摩擦和阻尼 | 估计值，没有真机辨识记录 | 真机吊起，做小幅扫频 | `motors.*.friction_*` |
 | 转子折算惯量 | 由官方转子惯量和减速比算出 | 同上 | `motors.*.armature` |
-| 正功效率 | 0.77，由蹬床段受力反推 | 电机台架 | `drive_efficiency` |
+| 关节损耗 | 两套：`drive_efficiency` 是 0.77，所有关节共用，由蹬床段受力反推；`measured.joint_loss` 分关节，来源见下表，和真机更接近 | 电机台架 | `drive_efficiency`、`measured.joint_loss` |
 | 传感器噪声、反馈延迟 | 未整理 | 静止和小幅阶跃录包 | `sensors.*`、`latency.joint_state` |
 
 ## 参数来源
@@ -63,6 +63,7 @@
 | `motors` 的 `armature` | 官方 URDF 的转子惯量 × 减速比² | 计算 |
 | `motors` 的 `torque_constant` | 手册换算，与真机电功率相差 3–8% | 换算 |
 | `motors` 的 `resistance` | 真机堵转和静止录包拟合 | 实测 |
+| `measured.joint_loss` | 2026-12-16 至 12-26 的真机蹬网录包。机身和关节共 18 个方程，四只脚的力只有 12 个未知数，所以能直接解出关节真正得到的力矩，不需要床的模型 | 拟合，没有台架核对。换用整机仿真一起拟合时，小腿的 `fade` 是 0.20–0.43、`brake` 是 0.15–0.34，髋的 `fade` 是 0.05–0.13，其余相差不超过 0.06，小腿的 `drive` 除外（0.85–1.01） |
 | `battery` 的 `voltage_full`、`resistance`，`robot.idle_power` | 真机录包 | 实测 |
 | `battery` 的电流、过压限制 | 宇树答复与真机录包，单体未做破坏性测试 | 部分核对 |
 | `latency.command` | 真机录包，12 个电机为 3.3–4.5 ms | 实测 |

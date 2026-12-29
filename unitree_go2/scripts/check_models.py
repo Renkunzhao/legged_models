@@ -24,7 +24,7 @@ NUM, OPT, STR, VEC, OPTVEC, OPTPAIR = "num", "opt", "str", "vec3", "optvec3", "o
 POSE = {"parent": STR, "xyz": VEC, "rpy": VEC}
 MOTOR = dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "speed_no_load", "voltage", "armature",
                        "friction_static", "friction_viscous", "torque_constant", "resistance"), NUM)
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 SCHEMA = {
     "schema_version": NUM,
     "robot": {"name": STR, "mass": NUM, "mass_measured": OPT, "com_measured": OPTVEC, "idle_power": NUM},
@@ -32,6 +32,8 @@ SCHEMA = {
     "drive_efficiency": NUM,
     "joints": dict.fromkeys(("hip", "thigh", "calf"),
                             {"motor": STR, "effort": NUM, "velocity": NUM, "position_limit": OPTPAIR}),
+    "measured": {"joint_loss": dict.fromkeys(("hip", "thigh", "calf"),
+                                             dict.fromkeys(("peak", "gain", "fade", "drive", "brake", "friction"), NUM))},
     "battery": dict.fromkeys(("capacity", "voltage_nominal", "voltage_full", "resistance", "discharge_current_limit",
                               "discharge_duration", "regen_current_limit", "regen_duration", "overvoltage_limit"), NUM),
     "sensors": {
