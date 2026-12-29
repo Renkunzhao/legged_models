@@ -1,7 +1,7 @@
 # Unitree G1 EDU，29 自由度，mode_machine 15
 # 结构固定：未知值为 null，补数据时只改值。字段含义与来源见 README.md。
 # 单位：m, kg, s, rad, N·m, A, V, Ah, 像素；noise 为标准差，bias 为最大绝对值。
-schema_version: 5
+schema_version: 6
 
 robot:
   name: g1_29dof_mode_15
@@ -45,6 +45,29 @@ joints:
   wrist_roll:     {motor: N5020-16,   motor_count: 1, effort: 25.0,  velocity: 37.0, friction: null}
   wrist_pitch:    {motor: N5010-16,   motor_count: 1, effort: 13.4,  velocity: 27.0, friction: null}
   wrist_yaw:      {motor: N5010-16,   motor_count: 1, effort: 13.4,  velocity: 27.0, friction: null}
+
+# 真机实测，和官方值分开放，由使用方决定用不用。不用时，阻尼按 1 倍，其余按上面的官方值。
+measured:
+  mass: 37.6                 # 整机，带电池，装 hands.yaml 的 dex1_base
+  # 踝和腰由两台电机经四连杆驱动，实际阻尼不等于指令的 kd：
+  # 实际阻尼 = kd × (offset + slope × 关节角)，关节角超出 range 时取端点。没列的关节是 1 倍。
+  kd_scale:
+    ankle_pitch: {offset: 1.50, slope: -1.243, range: [-0.698, 0.384]}
+    ankle_roll:  {offset: 0.55, slope: 0.0, range: null}
+    waist_pitch: {offset: 1.58, slope: 0.802, range: [-0.244, 0.349]}
+    waist_roll:  {offset: 0.60, slope: 0.0, range: null}
+  # 关节力矩上限，和 /lowstate 的 tau_est 同一口径。没列的关节用 joints.*.effort。
+  effort: {waist_pitch: 70.0}
+  # 关节损耗，两项要一起用，并去掉随转速的摩擦；不用时照官方曲线，它的 torque_drive 已经扣过损耗。
+  # drive_efficiency：关节做功时，真正得到的力矩与 tau_est 之比；不做功时是 1。
+  # motor_torque：单台电机的上限，和 tau_est 同一口径，先限幅再乘上面的比例；代替 torque_drive、torque_brake 和单电机关节的 effort。
+  joint_loss:
+    drive_efficiency: {N7520-22.5: 0.92, N7520-14.3: 0.92, N5020-16: 0.87, N5010-16: null}
+    motor_torque: {N7520-22.5: 139.0, N7520-14.3: 77.0, N5020-16: 28.7, N5010-16: null}
+  # 发热系数，代替 motors.N5020-16.loss_coefficient。踝和腰不列，仍用原值：那是把两台电机按 1:1 传动折算的。
+  loss_coefficient: {shoulder_pitch: 0.364, shoulder_roll: 0.364, shoulder_yaw: 0.364, elbow: 0.364, wrist_roll: 0.364}
+  # 每轴量程，超过会被削平；null 表示还没有碰到过上限
+  imu_pelvis: {accel_range: 29.42, gyro_range: null}
 
 # 鞋底实际接触宽度
 foot: {forefoot_width: 0.075, arch_width: 0.0585, heel_width: 0.06}

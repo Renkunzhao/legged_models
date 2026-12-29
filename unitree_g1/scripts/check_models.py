@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 NAME = "g1_29dof_mode_15"
 failed = False
 
-# params.yaml 的固定结构：NUM 为数值，OPT 为数值或 null，RANGE 为非负的 [下限, 上限] 或 null。改动结构必须递增 schema_version。
-NUM, OPT, STR, VEC, RANGE, SPAN, POSITIVE = "num", "opt", "str", "vec3", "range", "span", "positive"
+# params.yaml 的固定结构：NUM 为数值，OPT 为数值或 null，RANGE 为非负的 [下限, 上限] 或 null，OPT_SPAN 可以为负。
+# 改动结构必须递增 schema_version。
+NUM, OPT, STR, VEC, RANGE, SPAN, OPT_SPAN, POSITIVE = "num", "opt", "str", "vec3", "range", "span", "opt_span", "positive"
 POSE = {"parent": STR, "xyz": VEC, "rpy": VEC}
 IMU = {**POSE, **dict.fromkeys(("gyro_noise", "gyro_bias", "accel_noise", "accel_bias"), OPT)}
 MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "speed_no_load", "armature"), NUM),
@@ -29,13 +30,21 @@ MOTOR = {**dict.fromkeys(("torque_drive", "torque_brake", "speed_full_torque", "
 JOINTS = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll", "waist_yaw", "waist_roll",
           "waist_pitch", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch",
           "wrist_yaw")
-SCHEMA_VERSION = 5
+MOTORS = ("N7520-22.5", "N7520-14.3", "N5020-16", "N5010-16")
+SCHEMA_VERSION = 6
 SCHEMA = {
     "schema_version": NUM,
     "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM,
               "idle_power": OPT},
-    "motors": dict.fromkeys(("N7520-22.5", "N7520-14.3", "N5020-16", "N5010-16"), MOTOR),
+    "motors": dict.fromkeys(MOTORS, MOTOR),
     "joints": dict.fromkeys(JOINTS, {"motor": STR, "motor_count": NUM, "effort": NUM, "velocity": NUM, "friction": RANGE}),
+    "measured": {"mass": NUM,
+                 "kd_scale": dict.fromkeys(("ankle_pitch", "ankle_roll", "waist_pitch", "waist_roll"),
+                                           {"offset": NUM, "slope": NUM, "range": OPT_SPAN}),
+                 "effort": {"waist_pitch": NUM},
+                 "joint_loss": dict.fromkeys(("drive_efficiency", "motor_torque"), dict.fromkeys(MOTORS, OPT)),
+                 "loss_coefficient": dict.fromkeys(("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll"), NUM),
+                 "imu_pelvis": dict.fromkeys(("accel_range", "gyro_range"), OPT)},
     "foot": dict.fromkeys(("forefoot_width", "arch_width", "heel_width"), OPT),
     "battery": {**dict.fromkeys(("capacity", "voltage_nominal", "voltage_full", "discharge_current_limit",
                                  "discharge_duration", "regen_current_limit", "regen_duration",
@@ -77,7 +86,7 @@ def schema_errors(value, schema, path=""):
     span = isinstance(value, list) and len(value) == 2 and all(map(number, value)) and value[0] <= value[1]
     ok = {NUM: number(value), OPT: value is None or number(value), STR: isinstance(value, str),
           VEC: isinstance(value, list) and len(value) == 3 and all(map(number, value)),
-          RANGE: value is None or (span and value[0] >= 0), SPAN: span,
+          RANGE: value is None or (span and value[0] >= 0), SPAN: span, OPT_SPAN: value is None or span,
           POSITIVE: span and value[0] >= 0}[schema]
     return [] if ok else [f"{path} 类型错误"]
 
@@ -163,6 +172,19 @@ def check_params(params, urdf: Path):
     if errors:
         sys.exit(1)
     check("params.yaml 的电机引用有效", all(j["motor"] in params["motors"] for j in params["joints"].values()))
+    ends = {k: [v["offset"] + v["slope"] * q for q in (v["range"] or (0.0,))] for k, v in params["measured"]["kd_scale"].items()}
+    check("measured.kd_scale 随角度变的都有范围，两端为正", all(0 < min(e) and max(e) < 3 for e in ends.values())
+          and all(v["range"] or not v["slope"] for v in params["measured"]["kd_scale"].values()),
+          "，".join(f"{k} " + "–".join(f"{x:.2f}" for x in e) for k, e in ends.items()))
+    loss = params["measured"]["joint_loss"]
+    left = {m: loss["motor_torque"][m] * e for m, e in loss["drive_efficiency"].items() if e and loss["motor_torque"][m]}
+    check("measured.joint_loss 成对给出，扣损耗后不低于官方的驱动上限",
+          all((e is None) == (loss["motor_torque"][m] is None) and (e is None or 0 < e <= 1) for m, e in loss["drive_efficiency"].items())
+          and all(v > 0.99 * params["motors"][m]["torque_drive"] for m, v in left.items()),
+          "，".join(f"{m} {v:.1f} / {params['motors'][m]['torque_drive']:g}" for m, v in left.items()))
+    same = total_mass(ROOT / f"urdf/{build_models.model_name('dex1_base', 'measured')}.urdf")
+    check("measured.mass 与装同样手的模型相差不到 1%", abs(params["measured"]["mass"] / same - 1) < 0.01,
+          f"称重 {params['measured']['mass']:g} kg，模型 {same:.2f} kg")
     check("params.yaml 的整机质量与 URDF 一致", abs(params["robot"]["mass"] - total_mass(urdf)) < 1e-3)
     root = ET.parse(urdf).getroot()
     bad = []
