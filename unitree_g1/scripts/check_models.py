@@ -14,6 +14,8 @@ import mujoco
 import numpy as np
 import yaml
 
+import build_models
+
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "g1_29dof_mode_15"
 failed = False
@@ -121,7 +123,10 @@ def check_upstream():
     listed = {"SOURCES.yaml"} | {f"{d}/{f}" for d, s in src.items() for f in (*s["files"], "LICENSE")}
     found = {str(f.relative_to(ROOT / "upstream")) for f in (ROOT / "upstream").rglob("*") if f.is_file()}
     check("上游只含已登记的文件", listed == found, str(listed ^ found or ""))
-    models = "".join((ROOT / f).read_text() for f in (f"urdf/{NAME}.urdf", f"xml/{NAME}.xml"))
+    names = [build_models.model_name(*v) for v in build_models.variants()]
+    models = "".join((ROOT / f).read_text() for n in names for f in (f"urdf/{n}.urdf", f"xml/{n}.xml"))
+    extra = {f.stem for d in ("urdf", "xml") for f in (ROOT / d).iterdir()} ^ set(names)
+    check("urdf/ 和 xml/ 与 hands.yaml 的组合一一对应", not extra, str(extra or f"{len(names)} 种"))
     unused = [f.name for f in (ROOT / "meshes").iterdir() if f.name not in models]
     check("没有未使用的网格", not unused, str(unused or ""))
 
@@ -130,6 +135,26 @@ def check_randomization():
     values = yaml.safe_load((ROOT / "randomization.yaml").read_text())
     errors = schema_errors(values, RANDOMIZATION)
     check("randomization.yaml 结构符合约定", not errors and values["schema_version"] == RANDOMIZATION_VERSION, str(errors or ""))
+
+
+def check_hands():
+    """hands.yaml 的官方质量与上游一致；生成的模型里，手的质量等于所选的值，质心和惯量按比例。"""
+    values = yaml.safe_load((ROOT / "hands.yaml").read_text())
+    number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    ok = values.keys() == {"schema_version", "hands", "dex1_travel"} and 0 <= values["dex1_travel"] <= 0.041 and all(
+        h.keys() == {"official", "measured"} and number(h["official"]) and (h["measured"] is None or number(h["measured"]))
+        for h in values["hands"].values())
+    check("hands.yaml 结构符合约定", ok)
+    bad = [h for h, m in values["hands"].items() if abs(sum(p[3] for p in build_models.hand_parts(h, "left")) - m["official"]) > 1e-3]
+    check("hands.yaml 的官方质量与上游一致", not bad, str(bad or ""))
+    bare = load(ROOT / f"xml/{build_models.model_name('no_hand')}.xml")
+    for hand, mass in build_models.variants():
+        m = load(ROOT / f"xml/{build_models.model_name(hand, mass)}.xml")
+        added = {i: m.body_mass[i] - bare.body_mass[i] for i in range(m.nbody) if abs(m.body_mass[i] - bare.body_mass[i]) > 1e-9}
+        wrists = {m.body(f"{s}_wrist_yaw_link").id for s in ("left", "right")}
+        want = values["hands"][hand][mass]
+        check(f"{hand} / {mass}：手的质量正确，其他连杆不变", (set(added) == wrists if want else not added)
+              and np.allclose(list(added.values()), want, atol=1e-4), f"每只 {want:g} kg，整机 {m.body_mass.sum():.3f} kg")
 
 
 def check_params(params, urdf: Path):
@@ -297,9 +322,13 @@ if __name__ == "__main__":
     check_upstream()
     check_params(params, urdf)
     check_randomization()
-    mujoco.MjModel.from_xml_path(str(urdf))
-    check("URDF 连同网格可被 MuJoCo 加载", True)
-    check_xml(params, urdf, xml)
+    check_hands()
+    for hand, mass in build_models.variants():
+        name = build_models.model_name(hand, mass)
+        print(f"\n{name}")
+        mujoco.MjModel.from_xml_path(str(ROOT / f"urdf/{name}.urdf"))
+        check("URDF 连同网格可被 MuJoCo 加载", True)
+        check_xml(params, ROOT / f"urdf/{name}.urdf", ROOT / f"xml/{name}.xml")
     if sys.argv[1:]:
         compare(xml, [Path(p).expanduser() for p in sys.argv[1:]])
     sys.exit(failed)

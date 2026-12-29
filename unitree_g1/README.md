@@ -8,6 +8,8 @@
 |---|---|
 | `xml/g1_29dof_mode_15.xml` | MuJoCo / mjlab。不含执行器，由使用方按 `params.yaml` 添加 |
 | `urdf/g1_29dof_mode_15.urdf` | 官方最新 mode_15，改了网格路径、相机和雷达位姿、踝和腰的力矩上限 |
+| `xml/`、`urdf/` 中带后缀的文件 | 同一台机器人换上别的手，见[手](#手) |
+| `hands.yaml` | 几种手的官方质量和实测质量，供生成脚本使用 |
 | `params.yaml` | 电机、电池、传感器参数，供脚本读取，结构固定 |
 | `randomization.yaml` | 训练时的随机范围，各训练仓库共用，结构固定 |
 | `upstream/` | 上游原件，只读，来源见 `upstream/SOURCES.yaml` |
@@ -19,12 +21,31 @@
 - App 中的机器类型为 **15**，以此为准；`/lowstate` 中的 `mode_machine` 会显示 **5**，不代表硬件是 mode 5。
 - 与 mode 5（`rev_1_0`）相比：髋俯仰减速比是 22.5 而不是 14.3，力矩上限 139 N·m、速度 20 rad/s；腕俯仰和偏航用 5010 电机。
 
+## 手
+
+文件名 `g1_29dof_mode_15` 后面的后缀选手，再加 `_measured` 用实测质量，不加就是官方质量。例如 `xml/g1_29dof_mode_15_dex1_base_measured.xml`。
+
+| 后缀 | 手 | 官方，kg/只 | 实测，kg/只 |
+|---|---|---:|---:|
+| 无（实测版为 `_rubber_hand_measured`） | 橡胶手，默认 | 0.170 | **0.2326** |
+| `_dex1` | Dex1-1 夹爪，带手指 | 0.549 | 没称过 |
+| `_dex1_base` | Dex1-1 夹爪拆掉手指，剩底座和两根滑轨 | 0.478（推算） | 0.4802 |
+| `_no_hand` | 光手腕 | 0 | 0 |
+
+- **橡胶手实物比官方重 37%；夹爪和官方基本一致，差 0.5%。** 实测为 2026-12-29 称重。
+- 换手只改两个腕偏航连杆的外形、碰撞体和质量，29 个关节和所有连杆名都不变。用实测质量时，质心不变，惯量同比缩放。
+- **夹爪没有加自由度**：滑轨和手指固定在 `hands.yaml` 的 `dex1_travel`，默认居中，此时滑轨两端各比底座宽 1 cm，最紧凑；往任一头滑到底，会再伸出约 2 cm。
+- **夹爪用官方 2026-10-30 的单独文件**（底座 0.365 kg）。官方整机文件 `g1_29dof_mode_15_with_dex1_1.urdf` 里的底座还是旧值 0.191 kg，和称重不符，不要用。
+- 官方把滑轨和手指做成一个零件（0.092 kg）。`_dex1_base` 按形状拆开，滑轨的质量由零件的官方质心反推，每根约 0.056 kg。
+- **换手后要重新检查自碰撞**，几种手的长度和宽度差别很大。
+
 ## 数据来源
 
 | 上游 | 采用的内容 |
 |---|---|
 | `unitree_ros` mode_15（2026-11-09） | 质量、惯量、关节、IMU 位姿、网格；整机 36.73 kg |
-| `supermimic`（与 mjlab 的 `g1.xml` 相同） | XML 结构、脚以外的碰撞体、踝耦合限位 |
+| `unitree_ros` 的 `dex1_1`（2026-10-30） | 夹爪的质量、惯量、网格 |
+| `supermimic`（与 mjlab 的 `g1.xml` 相同） | XML 结构、脚以外的碰撞体、踝耦合限位（mjlab #1367，2026-11-17） |
 
 `supermimic` 的原文件是 mode 5，它的质量、髋俯仰和腕部参数没有采用。电机外特性来自 `unitree_rl_lab`，见 `params.yaml`。
 
@@ -45,6 +66,8 @@
 | `params.yaml` 字段 | 来源 | 可信度 |
 |---|---|---|
 | `robot` | App 与宇树工作人员答复；质量取自官方 URDF，装电池实测 36 kg 多，与之相符。Orin 为机身内置，质量不另加 | 官方 |
+| `hands.yaml` 的 `official` | 由 `upstream/` 算出，检查脚本会核对 | 官方；`dex1_base` 为推算 |
+| `hands.yaml` 的 `measured` | 2026-12-29 称重，每只，夹爪含两根滑轨。夹爪另由真机电机力矩反算，约 0.45–0.51 kg，相符 | 实测 |
 | `robot.idle_power`，`battery.resistance` | 2026-12-26 真机站立和走路，由主板遥测的电压和电流拟合，电量 41%，电流最大 12.7 A。静息功率中主板部分 76 W，其余约 20 W 为电池总电流与主板电流之差。电池内阻含到主板的线路 | 实测，一块电池 |
 | `motors` | `unitree_rl_lab` 4960b84 的 `unitree_actuators.py`，未注明测试电压 | 官方 |
 | `motors` 的 `loss_coefficient` | 同一次测量，由主板功率拟合。N7520 两种减速比合并拟合后按减速比平方换算；N5020 主要由踝和腰决定，手臂没有测准；N5010 未测 | 实测，仅中小力矩 |
@@ -103,9 +126,10 @@
 
 ```bash
 # 依赖：mujoco、numpy、pyyaml
-python scripts/build_models.py          # 重新生成 urdf/ 和 xml/
+python scripts/build_models.py          # 重新生成 urdf/ 和 xml/，包括每一种手
+python scripts/build_models.py --hand dex1_base --mass measured   # 只生成一种
 python scripts/check_models.py          # 自检
 python scripts/check_models.py <其他 G1 模型路径>   # 与别处的副本对比
 ```
 
-更新上游时整份替换 `upstream/` 中的文件，同步修改 `SOURCES.yaml` 的提交号和 sha256，再执行上面两步。收录规则见 [AGENTS.md](../AGENTS.md)。不要手改 `urdf/` 和 `xml/`。
+称了新的重量，填进 `hands.yaml` 的 `measured` 再生成。更新上游时整份替换 `upstream/` 中的文件，同步修改 `SOURCES.yaml` 的提交号和 sha256，再执行上面两步。收录规则见 [AGENTS.md](../AGENTS.md)。不要手改 `urdf/` 和 `xml/`。

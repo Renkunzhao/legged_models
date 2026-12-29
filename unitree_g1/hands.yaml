@@ -1,0 +1,12 @@
+# 可替换的手。键名就是 build_models.py 的 --hand，也是生成文件的后缀。结构固定：补数据时只改值。
+# 质量为每只，单位 kg，左右相同：official 由上游文件算出，measured 为称重，null 表示没有称过。来源见 README.md。
+schema_version: 1
+
+hands:
+  rubber_hand: {official: 0.170, measured: 0.2326}       # 默认，官方 mode_15 自带的橡胶手
+  dex1: {official: 0.549278, measured: null}             # Dex1-1 夹爪，带手指
+  dex1_base: {official: 0.4777, measured: 0.4802}        # Dex1-1 夹爪拆掉手指，剩底座和两根滑轨
+  no_hand: {official: 0.0, measured: 0.0}                # 只有手腕
+
+# Dex1 滑轨（连同手指）的位置，m：0 为合拢，0.041 为张到最大，0.023 时滑轨居中，两端伸出一样长。
+dex1_travel: 0.023

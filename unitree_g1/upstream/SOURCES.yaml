@@ -8,6 +8,14 @@ sources:
     provides: 质量、惯量、连杆位姿、关节范围、力矩与速度上限、传感器位姿、网格
     files:
       g1_29dof_mode_15.urdf: 3ffcc81f499a4600f2da99b83bbb58473feb7341e4b6ca2cb40eb1ba781faec3
+  unitree_ros_dex1:
+    url: https://github.com/unitreerobotics/unitree_ros
+    path: robots/dexterous_hand_description/dex1_1
+    commit: 725b59b6de39a26c425632120c89f23c49a36f1e   # 2026-11-09，此目录最后修改于 2026-10-30
+    license: BSD-3-Clause
+    provides: Dex1-1 夹爪的质量、惯量、手指位姿、网格。g1_29dof_mode_15_with_dex1_1.urdf 里的夹爪质量是旧值，不采用
+    files:
+      dex1_1.urdf: 17af519c155ee210cd21d17ee72398c2b67ed3fcb871f0696c6fced6d21f30f8
   supermimic:
     url: https://github.com/HybridRobotics/mjlab_research   # SuperMimic 使用的 mjlab，此文件与 mujocolab/mjlab 相同
     path: src/mjlab/asset_zoo/robots/unitree_g1/xmls
