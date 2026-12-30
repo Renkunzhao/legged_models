@@ -31,7 +31,7 @@ JOINTS = ("hip_pitch", "hip_roll", "hip_yaw", "knee", "ankle_pitch", "ankle_roll
           "waist_pitch", "shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow", "wrist_roll", "wrist_pitch",
           "wrist_yaw")
 MOTORS = ("N7520-22.5", "N7520-14.3", "N5020-16", "N5010-16")
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 SCHEMA = {
     "schema_version": NUM,
     "robot": {"name": STR, "mode_machine": NUM, "mode_machine_lowstate": NUM, "mass": NUM,
@@ -39,7 +39,7 @@ SCHEMA = {
     "motors": dict.fromkeys(MOTORS, MOTOR),
     "joints": dict.fromkeys(JOINTS, {"motor": STR, "motor_count": NUM, "effort": NUM, "velocity": NUM, "friction": RANGE}),
     "measured": {"mass": NUM,
-                 "kd_scale": dict.fromkeys(("ankle_pitch", "ankle_roll", "waist_pitch", "waist_roll"),
+                 "kd_scale": dict.fromkeys([j for j in JOINTS if j not in ("wrist_pitch", "wrist_yaw")],
                                            {"offset": NUM, "slope": NUM, "range": OPT_SPAN}),
                  "effort": {"waist_pitch": NUM},
                  "joint_loss": dict.fromkeys(("drive_efficiency", "motor_torque"), dict.fromkeys(MOTORS, OPT)),
